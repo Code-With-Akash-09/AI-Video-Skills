@@ -1,0 +1,7 @@
+node_modules/
+output/
+.claude/
+.cache/
+.DS_Store
+.playwright-mcp/
+*.log

@@ -1,0 +1,18 @@
+{
+  "name": "ai-video-skills",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI agent skills for creating 9:16 Shorts, talking-head edits, 3D motion-graphics explainers, Blender/Roblox story videos, and stream clips.",
+  "scripts": {
+    "setup:skills": "node scripts/setup-skills.mjs",
+    "setup:skills:global": "node scripts/setup-skills.mjs --global",
+    "check:skills": "node scripts/setup-skills.mjs --check",
+    "voiceover": "node scripts/voiceover.mjs",
+    "render": "node scripts/render.mjs"
+  },
+  "devDependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "kokoro-js": "^1.2.1",
+    "playwright-core": "^1.65.2"
+  }
+}
