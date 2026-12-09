@@ -24,14 +24,20 @@ Everything lives in [`.agents/skills/`](.agents/skills/):
 If you use the open `skills` CLI (`npx skills`), anyone can install directly from GitHub:
 
 ```bash
-npx skills add <your-github-username>/<your-repo>
+npx skills add Code-With-Akash-09/AI-Video-Skills
+```
+
+Or install a single skill (for example `motion-styles`):
+
+```bash
+npx skills add Code-With-Akash-09/AI-Video-Skills --skill motion-styles
 ```
 
 Or clone this repository once and link all 6 skills into your local user directories (`~/.claude/skills`, `~/.agents/skills`, `~/.gemini/antigravity/skills`, `~/.codex/skills`, `~/.config/opencode/skills`):
 
 ```bash
-git clone https://github.com/<your-github-username>/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/Code-With-Akash-09/AI-Video-Skills.git
+cd AI-Video-Skills
 npm run setup:skills:global
 ```
 
@@ -42,8 +48,8 @@ npm run setup:skills:global
 Clone the repo and open it in your AI coding agent:
 
 ```bash
-git clone https://github.com/<your-github-username>/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/Code-With-Akash-09/AI-Video-Skills.git
+cd AI-Video-Skills
 ```
 
 - **Antigravity / Codex / OpenCode / Cursor:** Ready immediately—reads [`AGENTS.md`](AGENTS.md) and `.agents/skills/` automatically.

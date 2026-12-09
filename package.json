@@ -3,6 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "description": "AI agent skills for creating 9:16 Shorts, talking-head edits, 3D motion-graphics explainers, Blender/Roblox story videos, and stream clips.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Code-With-Akash-09/AI-Video-Skills.git"
+  },
+  "homepage": "https://github.com/Code-With-Akash-09/AI-Video-Skills#readme",
+  "bugs": {
+    "url": "https://github.com/Code-With-Akash-09/AI-Video-Skills/issues"
+  },
   "scripts": {
     "setup:skills": "node scripts/setup-skills.mjs",
     "setup:skills:global": "node scripts/setup-skills.mjs --global",
