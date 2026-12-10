@@ -168,96 +168,21 @@
       overflow-x: auto;
     }
     [hidden] { display: none !important; }
-    .gsi-material-button {
-      -moz-user-select: none;
-      -webkit-user-select: none;
-      -ms-user-select: none;
-      background-color: #ffffff;
-      border: 1px solid #dadce0;
-      border-radius: 6px;
-      color: #1f1f1f;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      font: 600 13px/1 "Roboto", system-ui, -apple-system, sans-serif;
-      height: 36px;
-      padding: 0 12px;
-      gap: 10px;
-      transition: background-color 0.15s, box-shadow 0.15s;
-      white-space: nowrap;
-    }
-    .gsi-material-button:hover { background-color: #f8f9fa; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
-    .gsi-material-button:disabled { opacity: 0.6; cursor: default; }
-    .gsi-material-button-icon { width: 18px; height: 18px; flex-shrink: 0; }
-    .gsi-material-button-content-wrapper { display: flex; align-items: center; gap: 10px; }
-    .auth-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .user-chip { font-size: 12px; color: var(--dim); padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100;
-    }
-    .modal-card {
-      width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--line);
-      border-radius: 12px; padding: 18px; display: grid; gap: 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.55);
-    }
-    .modal-card h3 { margin: 0; font-size: 16px; }
-    .modal-card p { margin: 0; color: var(--dim); font-size: 13px; }
-    .modal-card input {
-      width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line);
-      border-radius: 7px; padding: 9px 11px; font: 13px inherit;
-    }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-    .btn-danger { background: #3b171b; border-color: #7f2930; color: #ffb4b9; }
-    .drive-empty {
-      background: var(--panel); border: 1px dashed var(--line); border-radius: 12px;
-      padding: 28px 20px; text-align: center; display: grid; justify-items: center; gap: 12px;
-    }
-    .sheet-wrap {
-      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-      overflow: auto; max-height: 62vh;
-    }
-    table.sheet-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    table.sheet-table th, table.sheet-table td {
-      padding: 9px 12px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);
-      text-align: left; vertical-align: middle; max-width: 280px; overflow-wrap: anywhere;
-    }
-    table.sheet-table th { background: var(--panel-2); color: var(--accent); font-weight: 700; position: sticky; top: 0; }
-    table.sheet-table tr:hover td { background: rgba(255, 214, 10, 0.04); }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
       <h1>AI Video Skills</h1>
-      <span>62 motion styles · 6 faceless shorts · Google Drive &amp; Sheets</span>
+      <span>62 motion styles · 6 faceless shorts</span>
     </div>
     <nav role="tablist">
       <button type="button" role="tab" data-tab="outputs" aria-selected="false">My Videos (<span id="outputs-count-tab">0</span>)</button>
-      <button type="button" role="tab" data-tab="drive" aria-selected="false">Google Drive</button>
-      <button type="button" role="tab" data-tab="sheets" aria-selected="false">Google Sheets</button>
       <button type="button" role="tab" data-tab="motion" aria-selected="true">Motion Styles (62)</button>
       <button type="button" role="tab" data-tab="faceless" aria-selected="false">Faceless Shorts (6)</button>
       <button type="button" role="tab" data-tab="editor" aria-selected="false">AI Video Editor (7)</button>
       <button type="button" role="tab" data-tab="skills" aria-selected="false">Skills &amp; CLI</button>
     </nav>
-    <div id="header-auth" class="auth-box">
-      <button id="header-signin" type="button" class="gsi-material-button">
-        <div class="gsi-material-button-content-wrapper">
-          <div class="gsi-material-button-icon">
-            <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display:block;">
-              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
-              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
-              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
-              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
-              <path fill="none" d="M0 0h48v48H0z"></path>
-            </svg>
-          </div>
-          <span class="gsi-material-button-contents">Sign in with Google</span>
-        </div>
-      </button>
-      <span id="header-user" class="user-chip" hidden></span>
-      <button id="header-signout" type="button" class="btn" hidden>Sign out</button>
-    </div>
   </header>
 
   <main>
@@ -269,7 +194,6 @@
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <button id="player-download" class="btn btn-primary" type="button" hidden>Download MP4</button>
-          <button id="player-drive" class="btn" type="button" hidden>Save to Drive</button>
           <a id="player-open" class="btn" target="_blank" rel="noopener">Open in New Tab</a>
           <button id="player-close" class="btn" type="button">Back to Library</button>
         </div>
@@ -298,96 +222,6 @@
         <progress id="outputs-export-progress" max="100" value="0" style="flex:1 1 220px; accent-color: var(--accent); height: 10px;"></progress>
       </div>
       <div id="outputs-grid" class="grid"></div>
-    </section>
-
-    <section id="tab-drive" hidden>
-      <div id="drive-auth-prompt" class="drive-empty">
-        <h3 style="margin:0;">Connect Google Drive</h3>
-        <p style="margin:0; color:var(--dim); max-width:460px;">Sign in with your Google account to browse, upload, organize, and back up your generated Shorts and project bundles directly in Google Drive.</p>
-        <button id="drive-signin-btn" type="button" class="gsi-material-button">
-          <div class="gsi-material-button-content-wrapper">
-            <div class="gsi-material-button-icon">
-              <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display:block;">
-                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
-                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
-                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
-                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
-                <path fill="none" d="M0 0h48v48H0z"></path>
-              </svg>
-            </div>
-            <span class="gsi-material-button-contents">Sign in with Google</span>
-          </div>
-        </button>
-      </div>
-      <div id="drive-workspace" hidden>
-        <div class="toolbar">
-          <input id="drive-search" type="search" placeholder="Search your Google Drive files...">
-          <select id="drive-filter">
-            <option value="">All Files</option>
-            <option value="video">Videos &amp; MP4s</option>
-            <option value="folder">Folders</option>
-          </select>
-          <button id="drive-new-folder" type="button" class="btn">New Folder</button>
-          <label class="btn btn-primary" style="cursor:pointer;">
-            Upload File
-            <input id="drive-upload-input" type="file" hidden>
-          </label>
-          <button id="drive-refresh" type="button" class="btn">Refresh</button>
-        </div>
-        <div id="drive-status" class="viewer-bar" hidden style="margin-bottom: 14px; border-color: var(--accent);">
-          <span id="drive-status-text" style="color: var(--accent); font-weight:600;">Working...</span>
-          <div id="drive-status-actions" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
-        </div>
-        <div id="drive-grid" class="grid"></div>
-      </div>
-    </section>
-
-    <section id="tab-sheets" hidden>
-      <div id="sheets-auth-prompt" class="drive-empty">
-        <h3 style="margin:0;">Connect Google Sheets</h3>
-        <p style="margin:0; color:var(--dim); max-width:480px;">Sign in with your Google account to create video content trackers, browse any spreadsheet tab, add or edit rows, and sync your generated Shorts to Google Sheets.</p>
-        <button id="sheets-signin-btn" type="button" class="gsi-material-button">
-          <div class="gsi-material-button-content-wrapper">
-            <div class="gsi-material-button-icon">
-              <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display:block;">
-                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
-                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
-                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
-                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
-                <path fill="none" d="M0 0h48v48H0z"></path>
-              </svg>
-            </div>
-            <span class="gsi-material-button-contents">Sign in with Google</span>
-          </div>
-        </button>
-      </div>
-      <div id="sheets-workspace" hidden>
-        <div class="toolbar">
-          <input id="sheets-search" type="search" placeholder="Search spreadsheets (e.g. social media handler)..." style="flex:1 1 200px;">
-          <select id="sheets-list" style="min-width:220px;"><option value="">Select a spreadsheet...</option></select>
-          <select id="sheets-tabs" style="min-width:140px;" disabled><option value="">Select tab...</option></select>
-          <button id="sheets-create" type="button" class="btn btn-primary">New Video Tracker Sheet</button>
-          <button id="sheets-sync-videos" type="button" class="btn" disabled>Sync My Videos to Sheet</button>
-          <button id="sheets-add-row" type="button" class="btn" disabled>Add Row</button>
-          <a id="sheets-open" class="btn" target="_blank" rel="noopener" hidden>Open in Sheets</a>
-          <button id="sheets-refresh" type="button" class="btn">Refresh</button>
-        </div>
-        <div class="toolbar" style="margin-top:-6px;">
-          <input id="sheets-url-input" type="text" placeholder="Or paste a Google Sheet URL or ID directly (works even if Drive listing is restricted)..." style="flex:1 1 320px;">
-          <button id="sheets-open-url" type="button" class="btn">Open Sheet URL / ID</button>
-        </div>
-        <div id="sheets-status" class="viewer-bar" hidden style="margin-bottom: 14px; border-color: var(--accent);">
-          <span id="sheets-status-text" style="color: var(--accent); font-weight:600;">Working...</span>
-          <div id="sheets-status-actions" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
-        </div>
-        <div id="sheets-table-wrap" class="sheet-wrap" hidden>
-          <table class="sheet-table">
-            <thead id="sheets-thead"></thead>
-            <tbody id="sheets-tbody"></tbody>
-          </table>
-        </div>
-        <p id="sheets-empty" style="color:var(--dim);">Select a spreadsheet above or create a new Video Tracker Sheet.</p>
-      </div>
     </section>
 
     <section id="tab-motion">
@@ -429,44 +263,8 @@
     </section>
   </main>
 
-  <div id="confirm-modal" class="modal-backdrop" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-      <h3 id="confirm-title">Confirm Action</h3>
-      <p id="confirm-message"></p>
-      <input id="confirm-input" type="text" hidden>
-      <div class="modal-actions">
-        <button id="confirm-cancel" type="button" class="btn">Cancel</button>
-        <button id="confirm-ok" type="button" class="btn btn-primary">Confirm</button>
-      </div>
-    </div>
-  </div>
-
   <script type="module">
     import { exportVideoToMp4, triggerFileDownload } from '/mp4-exporter.js';
-    import {
-      initAuth,
-      googleSignIn,
-      logout,
-      getAccessToken,
-      inspectTokenScopes,
-      listDriveFiles,
-      createDriveFolder,
-      uploadOutputToDrive,
-      uploadLocalFileToDrive,
-      renameDriveFile,
-      deleteDriveFile,
-      downloadDriveFile,
-    } from '/google-drive.js';
-    import {
-      columnLetter,
-      listSpreadsheets,
-      createSpreadsheet,
-      getSpreadsheetMeta,
-      readSheetValues,
-      appendSheetRows,
-      updateSheetRange,
-      clearSheetRange,
-    } from '/google-sheets.js';
 
     const state = {
       tab: 'motion',
@@ -475,15 +273,6 @@
       faceless: [],
       editorStyles: [],
       skills: [],
-      driveFiles: [],
-      spreadsheets: [],
-      activeSheetId: '',
-      activeSheetUrl: '',
-      activeTabs: [],
-      activeTabTitle: '',
-      sheetRows: [],
-      needsAuth: true,
-      user: null,
       currentPlayer: null,
       exporting: false,
     };
@@ -491,8 +280,6 @@
     const tabs = document.querySelectorAll('nav button[data-tab]');
     const sections = {
       outputs: document.getElementById('tab-outputs'),
-      drive: document.getElementById('tab-drive'),
-      sheets: document.getElementById('tab-sheets'),
       motion: document.getElementById('tab-motion'),
       faceless: document.getElementById('tab-faceless'),
       editor: document.getElementById('tab-editor'),
@@ -502,7 +289,6 @@
     const viewDoc = document.getElementById('view-doc');
     const playerIframe = document.getElementById('player-iframe');
     const playerDownloadBtn = document.getElementById('player-download');
-    const playerDriveBtn = document.getElementById('player-drive');
     const exportStatus = document.getElementById('export-status');
     const exportStatusText = document.getElementById('export-status-text');
     const exportProgress = document.getElementById('export-progress');
@@ -538,46 +324,7 @@
       playerDownloadBtn.hidden = false;
       playerDownloadBtn.disabled = false;
       playerDownloadBtn.textContent = downloadUrl ? 'Download MP4' : 'Render & Download MP4';
-      playerDriveBtn.hidden = false;
-      playerDriveBtn.disabled = false;
       playerIframe.src = url;
-    }
-
-    function openActionConfirm({ title, message, confirmLabel = 'Confirm', danger = false, inputValue = null, inputPlaceholder = '' }) {
-      const modal = document.getElementById('confirm-modal');
-      const titleEl = document.getElementById('confirm-title');
-      const msgEl = document.getElementById('confirm-message');
-      const inp = document.getElementById('confirm-input');
-      const okBtn = document.getElementById('confirm-ok');
-      const cancelBtn = document.getElementById('confirm-cancel');
-
-      titleEl.textContent = title;
-      msgEl.textContent = message;
-      okBtn.textContent = confirmLabel;
-      okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
-      if (inputValue !== null) {
-        inp.hidden = false;
-        inp.value = inputValue;
-        inp.placeholder = inputPlaceholder;
-      } else {
-        inp.hidden = true;
-        inp.value = '';
-      }
-      modal.hidden = false;
-      if (!inp.hidden) setTimeout(() => inp.focus(), 20);
-
-      return new Promise((resolve) => {
-        const cleanup = (accepted) => {
-          modal.hidden = true;
-          okBtn.removeEventListener('click', onOk);
-          cancelBtn.removeEventListener('click', onCancel);
-          resolve(accepted ? { confirmed: true, value: inp.value.trim() } : { confirmed: false, value: '' });
-        };
-        const onOk = () => cleanup(true);
-        const onCancel = () => cleanup(false);
-        okBtn.addEventListener('click', onOk);
-        cancelBtn.addEventListener('click', onCancel);
-      });
     }
 
     async function runMp4Download({ url, outputName, downloadUrl, statusEl, textEl, progEl, btn, skipDownload = false }) {
@@ -630,20 +377,6 @@
         textEl: exportStatusText,
         progEl: exportProgress,
         btn: playerDownloadBtn,
-      });
-    });
-
-    playerDriveBtn.addEventListener('click', () => {
-      if (!state.currentPlayer) return;
-      saveVideoToDrive({
-        url: state.currentPlayer.url,
-        mp4Name: state.currentPlayer.exportName,
-        hasMp4: !!state.currentPlayer.downloadUrl,
-        downloadUrl: state.currentPlayer.downloadUrl,
-        statusEl: exportStatus,
-        textEl: exportStatusText,
-        progEl: exportProgress,
-        btn: playerDriveBtn,
       });
     });
 
@@ -765,495 +498,6 @@
       }
     }
 
-    function renderStatusBar(boxId, textId, actionsId, msg, err = null) {
-      const box = document.getElementById(boxId);
-      const txt = document.getElementById(textId);
-      const acts = actionsId ? document.getElementById(actionsId) : null;
-      if (acts) acts.innerHTML = '';
-      if (!msg) { box.hidden = true; return; }
-      box.hidden = false;
-      txt.textContent = msg;
-      if (acts && (err?.status === 403 || err?.status === 401 || err?.regrant)) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn btn-primary';
-        btn.textContent = 'Re-grant Google Permissions';
-        btn.addEventListener('click', handleGoogleLogin);
-        acts.appendChild(btn);
-      }
-      if (acts && err?.helpUrl) {
-        const link = document.createElement('a');
-        link.className = 'btn';
-        link.href = err.helpUrl;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        link.textContent = 'Enable API in Cloud Console';
-        acts.appendChild(link);
-      }
-    }
-
-    function setDriveStatus(msg, err = null) {
-      renderStatusBar('drive-status', 'drive-status-text', 'drive-status-actions', msg, err);
-    }
-
-    function setSheetsStatus(msg, err = null) {
-      renderStatusBar('sheets-status', 'sheets-status-text', 'sheets-status-actions', msg, err);
-    }
-
-    function extractSpreadsheetId(raw) {
-      const s = String(raw || '').trim();
-      const m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
-      if (m) return m[1];
-      return /^[a-zA-Z0-9_-]{15,}$/.test(s) ? s : '';
-    }
-
-    function updateAuthUI() {
-      const signedIn = !state.needsAuth && !!getAccessToken();
-      document.getElementById('header-signin').hidden = signedIn;
-      document.getElementById('header-user').hidden = !signedIn;
-      document.getElementById('header-signout').hidden = !signedIn;
-      document.getElementById('header-user').textContent = state.user?.email || state.user?.displayName || '';
-      document.getElementById('drive-auth-prompt').hidden = signedIn;
-      document.getElementById('drive-workspace').hidden = !signedIn;
-      document.getElementById('sheets-auth-prompt').hidden = signedIn;
-      document.getElementById('sheets-workspace').hidden = !signedIn;
-    }
-
-    async function handleGoogleLogin() {
-      try {
-        const res = await googleSignIn();
-        state.user = res.user;
-        state.needsAuth = false;
-        updateAuthUI();
-
-        let scopeWarn = '';
-        try {
-          const info = await inspectTokenScopes();
-          const granted = new Set(info.scopes || []);
-          const hasDrive = granted.has('https://www.googleapis.com/auth/drive') || granted.has('https://www.googleapis.com/auth/drive.readonly') || granted.has('https://www.googleapis.com/auth/drive.file');
-          const hasSheets = granted.has('https://www.googleapis.com/auth/spreadsheets') || granted.has('https://www.googleapis.com/auth/spreadsheets.readonly');
-          if (!hasDrive || !hasSheets) {
-            scopeWarn = `Missing Google permissions (${[!hasDrive && 'Drive', !hasSheets && 'Sheets'].filter(Boolean).join(' & ')}). Click "Re-grant Google Permissions" and check all permission boxes on the Google screen.`;
-          }
-        } catch {}
-
-        await Promise.all([loadDriveFiles(), loadSpreadsheets()]);
-        if (scopeWarn) {
-          setSheetsStatus(scopeWarn, { regrant: true });
-        }
-      } catch (err) {
-        setDriveStatus('Sign in failed: ' + (err.message || err));
-        setSheetsStatus('Sign in failed: ' + (err.message || err));
-      }
-    }
-
-    async function ensureDriveAuth() {
-      if (!state.needsAuth && getAccessToken()) return true;
-      await handleGoogleLogin();
-      return !state.needsAuth && !!getAccessToken();
-    }
-
-    async function loadDriveFiles() {
-      if (!getAccessToken()) {
-        state.needsAuth = true;
-        updateAuthUI();
-        return;
-      }
-      setDriveStatus('Loading files from Google Drive...');
-      try {
-        const q = document.getElementById('drive-search').value.trim();
-        const kind = document.getElementById('drive-filter').value;
-        state.driveFiles = await listDriveFiles({ q, kind, pageSize: 36 });
-        renderDriveFiles();
-        setDriveStatus('');
-      } catch (err) {
-        if (err.code === 'AUTH_REQUIRED') {
-          state.needsAuth = true;
-          updateAuthUI();
-        }
-        setDriveStatus('Drive error: ' + (err.message || err));
-      }
-    }
-
-    function fmtBytes(n) {
-      const num = Number(n);
-      if (!num) return '';
-      if (num < 1024) return `${num} B`;
-      if (num < 1048576) return `${(num / 1024).toFixed(1)} KB`;
-      return `${(num / 1048576).toFixed(1)} MB`;
-    }
-
-    function renderDriveFiles() {
-      const grid = document.getElementById('drive-grid');
-      grid.innerHTML = '';
-      if (!state.driveFiles.length) {
-        const empty = document.createElement('p');
-        empty.style.color = 'var(--dim)';
-        empty.textContent = 'No matching files found in Google Drive.';
-        grid.appendChild(empty);
-        return;
-      }
-      for (const f of state.driveFiles) {
-        const isFolder = f.mimeType === 'application/vnd.google-apps.folder';
-        const isGoogleDoc = String(f.mimeType || '').startsWith('application/vnd.google-apps.');
-        const card = document.createElement('div');
-        card.className = 'card';
-
-        const top = document.createElement('div');
-        top.className = 'card-top';
-        const h3 = document.createElement('h3');
-        h3.className = 'card-title';
-        h3.textContent = f.name;
-        const tag = document.createElement('span');
-        tag.className = 'tag';
-        tag.textContent = isFolder ? 'Folder' : (f.mimeType || 'file').split('/').pop();
-        top.append(h3, tag);
-
-        const info = document.createElement('p');
-        const dateStr = f.modifiedTime ? new Date(f.modifiedTime).toLocaleDateString() : '';
-        info.textContent = [fmtBytes(f.size), dateStr].filter(Boolean).join(' · ') || 'Google Drive item';
-
-        const actions = document.createElement('div');
-        actions.className = 'card-actions';
-        actions.style.flexWrap = 'wrap';
-
-        if (f.webViewLink) {
-          const openLink = document.createElement('a');
-          openLink.className = 'btn btn-primary';
-          openLink.href = f.webViewLink;
-          openLink.target = '_blank';
-          openLink.rel = 'noopener';
-          openLink.textContent = 'Open in Drive';
-          actions.appendChild(openLink);
-        }
-
-        if (!isGoogleDoc) {
-          const dlBtn = document.createElement('button');
-          dlBtn.type = 'button';
-          dlBtn.className = 'btn';
-          dlBtn.textContent = 'Download';
-          dlBtn.addEventListener('click', async () => {
-            setDriveStatus(`Downloading ${f.name}...`);
-            try {
-              await downloadDriveFile(f.id, f.name);
-              setDriveStatus('');
-            } catch (err) {
-              setDriveStatus('Download failed: ' + (err.message || err));
-            }
-          });
-          actions.appendChild(dlBtn);
-        }
-
-        const renBtn = document.createElement('button');
-        renBtn.type = 'button';
-        renBtn.className = 'btn';
-        renBtn.textContent = 'Rename';
-        renBtn.addEventListener('click', async () => {
-          const { confirmed, value } = await openActionConfirm({
-            title: 'Rename File in Google Drive',
-            message: `Enter a new name for "${f.name}":`,
-            confirmLabel: 'Save Name',
-            inputValue: f.name,
-            inputPlaceholder: 'File name',
-          });
-          if (!confirmed || !value || value === f.name) return;
-          setDriveStatus(`Renaming "${f.name}"...`);
-          try {
-            await renameDriveFile(f.id, value);
-            await loadDriveFiles();
-          } catch (err) {
-            setDriveStatus('Rename failed: ' + (err.message || err));
-          }
-        });
-        actions.appendChild(renBtn);
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'btn btn-danger';
-        delBtn.textContent = 'Delete';
-        delBtn.addEventListener('click', async () => {
-          const { confirmed } = await openActionConfirm({
-            title: 'Delete File from Google Drive',
-            message: `Are you sure you want to permanently delete "${f.name}" from your Google Drive? This action cannot be undone.`,
-            confirmLabel: 'Delete',
-            danger: true,
-          });
-          if (!confirmed) return;
-          setDriveStatus(`Deleting "${f.name}"...`);
-          try {
-            await deleteDriveFile(f.id);
-            await loadDriveFiles();
-          } catch (err) {
-            setDriveStatus('Delete failed: ' + (err.message || err));
-          }
-        });
-        actions.appendChild(delBtn);
-
-        card.append(top, info, actions);
-        grid.appendChild(card);
-      }
-    }
-
-    async function saveVideoToDrive({ url, mp4Name, hasMp4, downloadUrl, statusEl, textEl, progEl, btn }) {
-      const okAuth = await ensureDriveAuth();
-      if (!okAuth) return;
-
-      const { confirmed } = await openActionConfirm({
-        title: 'Save Video to Google Drive',
-        message: hasMp4
-          ? `Upload "${mp4Name}" to your Google Drive?`
-          : `Render "${mp4Name}" as an MP4 and upload it to your Google Drive?`,
-        confirmLabel: 'Upload to Drive',
-      });
-      if (!confirmed) return;
-
-      const prevText = btn?.textContent || 'Save to Drive';
-      if (btn) { btn.disabled = true; btn.textContent = 'Uploading...'; }
-      try {
-        if (!hasMp4) {
-          const rendered = await runMp4Download({
-            url,
-            outputName: mp4Name,
-            downloadUrl,
-            statusEl,
-            textEl,
-            progEl,
-            btn: null,
-            skipDownload: true,
-          });
-          if (!rendered) return;
-        }
-        statusEl.hidden = false;
-        textEl.textContent = `Uploading ${mp4Name} to Google Drive...`;
-        progEl.value = 99;
-        const uploaded = await uploadOutputToDrive({ file: mp4Name, name: mp4Name });
-        progEl.value = 100;
-        textEl.textContent = `Saved "${uploaded.name}" to Google Drive!`;
-        if (state.tab === 'drive') await loadDriveFiles();
-        else loadDriveFiles().catch(() => {});
-      } catch (err) {
-        if (err.code === 'AUTH_REQUIRED') {
-          state.needsAuth = true;
-          updateAuthUI();
-        }
-        statusEl.hidden = false;
-        textEl.textContent = 'Drive upload failed: ' + (err.message || err);
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = prevText; }
-      }
-    }
-
-    async function loadSpreadsheets(selectId = null) {
-      if (!getAccessToken()) return;
-      setSheetsStatus('Loading your Google Sheets...');
-      try {
-        const q = document.getElementById('sheets-search')?.value.trim() || '';
-        state.spreadsheets = await listSpreadsheets(q);
-        const sel = document.getElementById('sheets-list');
-        sel.innerHTML = '';
-        const placeholder = document.createElement('option');
-        placeholder.value = '';
-        placeholder.textContent = state.spreadsheets.length ? 'Select a spreadsheet...' : 'No spreadsheets found — create one';
-        sel.appendChild(placeholder);
-        for (const s of state.spreadsheets) {
-          const opt = document.createElement('option');
-          opt.value = s.id;
-          opt.textContent = s.name;
-          sel.appendChild(opt);
-        }
-        const targetId = selectId || (state.activeSheetId && state.spreadsheets.some((s) => s.id === state.activeSheetId) ? state.activeSheetId : state.spreadsheets[0]?.id || '');
-        if (targetId) {
-          sel.value = targetId;
-          await selectSpreadsheet(targetId);
-        } else {
-          state.activeSheetId = '';
-          state.activeTabs = [];
-          state.activeTabTitle = '';
-          state.sheetRows = [];
-          renderSheetTable();
-          setSheetsStatus('');
-        }
-      } catch (err) {
-        if (err.code === 'AUTH_REQUIRED') {
-          state.needsAuth = true;
-          updateAuthUI();
-        }
-        const hint = err.status === 403
-          ? ' (Check that Google Drive & Sheets APIs are enabled and all checkboxes were ticked on Google Sign-In, or paste your Sheet URL below.)'
-          : '';
-        setSheetsStatus('Sheets error: ' + (err.message || err) + hint, err);
-      }
-    }
-
-    async function selectSpreadsheet(id) {
-      state.activeSheetId = id;
-      const tabSel = document.getElementById('sheets-tabs');
-      const openLink = document.getElementById('sheets-open');
-      if (!id) {
-        tabSel.disabled = true;
-        tabSel.innerHTML = '<option value="">Select tab...</option>';
-        openLink.hidden = true;
-        document.getElementById('sheets-sync-videos').disabled = true;
-        document.getElementById('sheets-add-row').disabled = true;
-        state.sheetRows = [];
-        renderSheetTable();
-        return;
-      }
-      setSheetsStatus('Loading spreadsheet tabs...');
-      try {
-        const meta = await getSpreadsheetMeta(id);
-        state.activeSheetUrl = meta.spreadsheetUrl || '';
-        state.activeTabs = (meta.sheets || []).map((s) => s.properties?.title).filter(Boolean);
-        tabSel.innerHTML = '';
-        for (const title of state.activeTabs) {
-          const opt = document.createElement('option');
-          opt.value = title;
-          opt.textContent = title;
-          tabSel.appendChild(opt);
-        }
-        tabSel.disabled = state.activeTabs.length === 0;
-        if (state.activeSheetUrl) {
-          openLink.href = state.activeSheetUrl;
-          openLink.hidden = false;
-        } else {
-          openLink.hidden = true;
-        }
-        const firstTab = state.activeTabs[0] || '';
-        state.activeTabTitle = firstTab;
-        if (firstTab) {
-          tabSel.value = firstTab;
-          await loadSheetRows(firstTab);
-        } else {
-          state.sheetRows = [];
-          renderSheetTable();
-          setSheetsStatus('');
-        }
-      } catch (err) {
-        setSheetsStatus('Failed to load sheet tabs: ' + (err.message || err));
-      }
-    }
-
-    async function loadSheetRows(tabTitle) {
-      state.activeTabTitle = tabTitle;
-      const canEdit = Boolean(state.activeSheetId && tabTitle);
-      document.getElementById('sheets-sync-videos').disabled = !canEdit;
-      document.getElementById('sheets-add-row').disabled = !canEdit;
-      if (!canEdit) return;
-      setSheetsStatus(`Reading "${tabTitle}"...`);
-      try {
-        state.sheetRows = await readSheetValues(state.activeSheetId, tabTitle);
-        renderSheetTable();
-        setSheetsStatus('');
-      } catch (err) {
-        setSheetsStatus('Failed to read rows: ' + (err.message || err));
-      }
-    }
-
-    function renderSheetTable() {
-      const wrap = document.getElementById('sheets-table-wrap');
-      const emptyEl = document.getElementById('sheets-empty');
-      const thead = document.getElementById('sheets-thead');
-      const tbody = document.getElementById('sheets-tbody');
-      thead.innerHTML = '';
-      tbody.innerHTML = '';
-
-      if (!state.activeSheetId) {
-        wrap.hidden = true;
-        emptyEl.hidden = false;
-        emptyEl.textContent = 'Select a spreadsheet above or create a new Video Tracker Sheet.';
-        return;
-      }
-      if (!state.sheetRows.length) {
-        wrap.hidden = true;
-        emptyEl.hidden = false;
-        emptyEl.textContent = `Tab "${state.activeTabTitle}" is empty. Click "Add Row" or "Sync My Videos to Sheet" to add data.`;
-        return;
-      }
-
-      wrap.hidden = false;
-      emptyEl.hidden = true;
-
-      const colCount = Math.max(...state.sheetRows.map((r) => r.length), 1);
-      const headerRow = state.sheetRows[0] || [];
-      const htr = document.createElement('tr');
-      for (let c = 0; c < colCount; c++) {
-        const th = document.createElement('th');
-        th.textContent = headerRow[c] || `Col ${columnLetter(c)}`;
-        htr.appendChild(th);
-      }
-      const actionTh = document.createElement('th');
-      actionTh.textContent = 'Actions';
-      htr.appendChild(actionTh);
-      thead.appendChild(htr);
-
-      for (let r = 1; r < state.sheetRows.length; r++) {
-        const row = state.sheetRows[r] || [];
-        const sheetRowNum = r + 1;
-        const tr = document.createElement('tr');
-        for (let c = 0; c < colCount; c++) {
-          const td = document.createElement('td');
-          td.textContent = row[c] ?? '';
-          tr.appendChild(td);
-        }
-        const actTd = document.createElement('td');
-        actTd.style.whiteSpace = 'nowrap';
-
-        const editBtn = document.createElement('button');
-        editBtn.type = 'button';
-        editBtn.className = 'btn';
-        editBtn.textContent = 'Edit';
-        editBtn.style.marginRight = '6px';
-        editBtn.addEventListener('click', async () => {
-          const currentJoined = Array.from({ length: colCount }, (_, idx) => row[idx] ?? '').join(' | ');
-          const { confirmed, value } = await openActionConfirm({
-            title: `Update Row ${sheetRowNum}`,
-            message: `Edit values for row ${sheetRowNum} in "${state.activeTabTitle}" (separate columns with |):`,
-            confirmLabel: 'Save Row',
-            inputValue: currentJoined,
-            inputPlaceholder: 'Value 1 | Value 2 | ...',
-          });
-          if (!confirmed) return;
-          const parts = value.split('|').map((s) => s.trim());
-          const endCol = columnLetter(Math.max(colCount - 1, parts.length - 1));
-          const range = `A${sheetRowNum}:${endCol}${sheetRowNum}`;
-          setSheetsStatus(`Updating row ${sheetRowNum}...`);
-          try {
-            await updateSheetRange(state.activeSheetId, state.activeTabTitle, range, [parts]);
-            await loadSheetRows(state.activeTabTitle);
-          } catch (err) {
-            setSheetsStatus('Update failed: ' + (err.message || err));
-          }
-        });
-
-        const clearBtn = document.createElement('button');
-        clearBtn.type = 'button';
-        clearBtn.className = 'btn btn-danger';
-        clearBtn.textContent = 'Clear';
-        clearBtn.addEventListener('click', async () => {
-          const endCol = columnLetter(colCount - 1);
-          const range = `A${sheetRowNum}:${endCol}${sheetRowNum}`;
-          const { confirmed } = await openActionConfirm({
-            title: `Clear Row ${sheetRowNum}`,
-            message: `Are you sure you want to clear row ${sheetRowNum} (${range}) in "${state.activeTabTitle}"?`,
-            confirmLabel: 'Clear Row',
-            danger: true,
-          });
-          if (!confirmed) return;
-          setSheetsStatus(`Clearing row ${sheetRowNum}...`);
-          try {
-            await clearSheetRange(state.activeSheetId, state.activeTabTitle, range);
-            await loadSheetRows(state.activeTabTitle);
-          } catch (err) {
-            setSheetsStatus('Clear failed: ' + (err.message || err));
-          }
-        });
-
-        actTd.append(editBtn, clearBtn);
-        tr.appendChild(actTd);
-        tbody.appendChild(tr);
-      }
-    }
-
     function renderOutputs() {
       document.getElementById('outputs-count-tab').textContent = String(state.outputs.length);
       const grid = document.getElementById('outputs-grid');
@@ -1274,8 +518,6 @@
           <div class="card-actions" style="flex-wrap:wrap;">
             <button type="button" class="btn btn-primary" data-play>Play Video</button>
             <button type="button" class="btn" data-mp4>${o.hasMp4 ? '⬇ Download MP4' : '⬇ Export MP4'}</button>
-            <button type="button" class="btn" data-drive>Save to Drive</button>
-            <button type="button" class="btn" data-sheet>Log to Sheet</button>
             ${o.audioDownloadUrl ? `<a class="btn" href="${o.audioDownloadUrl}" download>Audio (.wav)</a>` : ''}
             ${o.projectBundleUrl ? `<a class="btn" href="${o.projectBundleUrl}" download>Blender (.py)</a>` : ''}
             <a class="btn" href="${o.url}" target="_blank" rel="noopener">Open Tab</a>
@@ -1296,223 +538,11 @@
             btn: mp4Btn,
           });
         });
-        const driveBtn = card.querySelector('[data-drive]');
-        driveBtn.addEventListener('click', () => {
-          saveVideoToDrive({
-            url: o.url,
-            mp4Name: o.mp4Name || `${o.slug || 'video'}.mp4`,
-            hasMp4: o.hasMp4,
-            downloadUrl: o.downloadUrl,
-            statusEl: outputsExportStatus,
-            textEl: outputsExportText,
-            progEl: outputsExportProgress,
-            btn: driveBtn,
-          });
-        });
-        const sheetBtn = card.querySelector('[data-sheet]');
-        sheetBtn.addEventListener('click', async () => {
-          const okAuth = await ensureDriveAuth();
-          if (!okAuth) return;
-          if (!state.activeSheetId) await loadSpreadsheets();
-          if (!state.activeSheetId) {
-            const { confirmed, value } = await openActionConfirm({
-              title: 'Create Video Tracker Spreadsheet',
-              message: 'No Google Sheet is selected yet. Create a new tracker spreadsheet and log this video?',
-              confirmLabel: 'Create & Log',
-              inputValue: 'AI Video Content Tracker',
-              inputPlaceholder: 'Spreadsheet title',
-            });
-            if (!confirmed || !value) return;
-            const created = await createSpreadsheet({ title: value });
-            await loadSpreadsheets(created.spreadsheetId);
-          }
-          if (!state.activeSheetId || !state.activeTabTitle) return;
-          const sheetName = state.spreadsheets.find((s) => s.id === state.activeSheetId)?.name || 'selected spreadsheet';
-          const { confirmed } = await openActionConfirm({
-            title: 'Log Video to Google Sheet',
-            message: `Append "${o.title}" to "${sheetName}" (tab "${state.activeTabTitle}")?`,
-            confirmLabel: 'Append Row',
-          });
-          if (!confirmed) return;
-          outputsExportStatus.hidden = false;
-          outputsExportProgress.value = 60;
-          outputsExportText.textContent = `Logging "${o.title}" to Google Sheets...`;
-          try {
-            const row = [
-              o.title,
-              o.meta,
-              o.file,
-              o.hasMp4 ? 'MP4 Ready' : 'Web Preview Ready',
-              new Date().toISOString().slice(0, 10),
-            ];
-            await appendSheetRows(state.activeSheetId, state.activeTabTitle, [row]);
-            outputsExportProgress.value = 100;
-            outputsExportText.textContent = `Logged "${o.title}" to Google Sheets!`;
-            await loadSheetRows(state.activeTabTitle);
-          } catch (err) {
-            outputsExportText.textContent = 'Sheet log failed: ' + (err.message || err);
-          }
-        });
         grid.appendChild(card);
       }
     }
 
     async function init() {
-      document.getElementById('header-signin').addEventListener('click', handleGoogleLogin);
-      document.getElementById('drive-signin-btn').addEventListener('click', handleGoogleLogin);
-      document.getElementById('sheets-signin-btn').addEventListener('click', handleGoogleLogin);
-      document.getElementById('header-signout').addEventListener('click', async () => {
-        await logout();
-        state.user = null;
-        state.needsAuth = true;
-        state.driveFiles = [];
-        state.spreadsheets = [];
-        state.activeSheetId = '';
-        state.activeTabs = [];
-        state.activeTabTitle = '';
-        state.sheetRows = [];
-        updateAuthUI();
-        renderDriveFiles();
-        renderSheetTable();
-      });
-      document.getElementById('drive-refresh').addEventListener('click', loadDriveFiles);
-      document.getElementById('drive-filter').addEventListener('change', loadDriveFiles);
-      document.getElementById('drive-search').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') loadDriveFiles();
-      });
-      document.getElementById('drive-new-folder').addEventListener('click', async () => {
-        const { confirmed, value } = await openActionConfirm({
-          title: 'Create Folder in Google Drive',
-          message: 'Enter the name of the new folder to create in your Google Drive:',
-          confirmLabel: 'Create Folder',
-          inputValue: 'AI Video Skills',
-          inputPlaceholder: 'Folder name',
-        });
-        if (!confirmed || !value) return;
-        setDriveStatus(`Creating folder "${value}"...`);
-        try {
-          await createDriveFolder(value);
-          await loadDriveFiles();
-        } catch (err) {
-          setDriveStatus('Create folder failed: ' + (err.message || err));
-        }
-      });
-      document.getElementById('drive-upload-input').addEventListener('change', async (e) => {
-        const fileObj = e.target.files?.[0];
-        e.target.value = '';
-        if (!fileObj) return;
-        const { confirmed } = await openActionConfirm({
-          title: 'Upload File to Google Drive',
-          message: `Upload "${fileObj.name}" (${fmtBytes(fileObj.size) || 'file'}) to your Google Drive?`,
-          confirmLabel: 'Upload File',
-        });
-        if (!confirmed) return;
-        setDriveStatus(`Uploading "${fileObj.name}"...`);
-        try {
-          await uploadLocalFileToDrive(fileObj);
-          await loadDriveFiles();
-        } catch (err) {
-          setDriveStatus('Upload failed: ' + (err.message || err));
-        }
-      });
-
-      document.getElementById('sheets-refresh').addEventListener('click', () => loadSpreadsheets(state.activeSheetId));
-      document.getElementById('sheets-search').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') loadSpreadsheets();
-      });
-      const openByUrlOrId = () => {
-        const raw = document.getElementById('sheets-url-input').value;
-        const id = extractSpreadsheetId(raw);
-        if (!id) {
-          setSheetsStatus('Please paste a valid Google Sheets URL (https://docs.google.com/spreadsheets/d/...) or Spreadsheet ID.');
-          return;
-        }
-        selectSpreadsheet(id);
-      };
-      document.getElementById('sheets-open-url').addEventListener('click', openByUrlOrId);
-      document.getElementById('sheets-url-input').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') openByUrlOrId();
-      });
-      document.getElementById('sheets-list').addEventListener('change', (e) => selectSpreadsheet(e.target.value));
-      document.getElementById('sheets-tabs').addEventListener('change', (e) => loadSheetRows(e.target.value));
-      document.getElementById('sheets-create').addEventListener('click', async () => {
-        const { confirmed, value } = await openActionConfirm({
-          title: 'Create New Google Sheet',
-          message: 'Enter a title for your new Video Tracker Google Sheet:',
-          confirmLabel: 'Create Spreadsheet',
-          inputValue: 'AI Video Content Tracker',
-          inputPlaceholder: 'Spreadsheet title',
-        });
-        if (!confirmed || !value) return;
-        setSheetsStatus(`Creating "${value}"...`);
-        try {
-          const created = await createSpreadsheet({ title: value });
-          await loadSpreadsheets(created.spreadsheetId);
-        } catch (err) {
-          setSheetsStatus('Create sheet failed: ' + (err.message || err));
-        }
-      });
-      document.getElementById('sheets-add-row').addEventListener('click', async () => {
-        if (!state.activeSheetId || !state.activeTabTitle) return;
-        const headers = state.sheetRows[0]?.join(' | ') || 'Title | Style | File | Status | Date';
-        const { confirmed, value } = await openActionConfirm({
-          title: 'Add Row to Google Sheet',
-          message: `Append a new row to "${state.activeTabTitle}" (separate columns with |). Headers: ${headers}`,
-          confirmLabel: 'Append Row',
-          inputValue: '',
-          inputPlaceholder: headers,
-        });
-        if (!confirmed || !value) return;
-        const row = value.split('|').map((s) => s.trim());
-        setSheetsStatus('Appending row...');
-        try {
-          await appendSheetRows(state.activeSheetId, state.activeTabTitle, [row]);
-          await loadSheetRows(state.activeTabTitle);
-        } catch (err) {
-          setSheetsStatus('Append failed: ' + (err.message || err));
-        }
-      });
-      document.getElementById('sheets-sync-videos').addEventListener('click', async () => {
-        if (!state.activeSheetId || !state.activeTabTitle) return;
-        if (!state.outputs.length) return;
-        const { confirmed } = await openActionConfirm({
-          title: 'Sync My Videos to Google Sheet',
-          message: `Append ${state.outputs.length} generated video record(s) to tab "${state.activeTabTitle}"?`,
-          confirmLabel: `Append ${state.outputs.length} Rows`,
-        });
-        if (!confirmed) return;
-        setSheetsStatus(`Syncing ${state.outputs.length} video(s)...`);
-        try {
-          const today = new Date().toISOString().slice(0, 10);
-          const rows = state.outputs.map((o) => [
-            o.title,
-            o.meta,
-            o.file,
-            o.hasMp4 ? 'MP4 Ready' : 'Web Preview Ready',
-            today,
-          ]);
-          await appendSheetRows(state.activeSheetId, state.activeTabTitle, rows);
-          await loadSheetRows(state.activeTabTitle);
-        } catch (err) {
-          setSheetsStatus('Sync failed: ' + (err.message || err));
-        }
-      });
-
-      initAuth(
-        (user) => {
-          state.user = user;
-          state.needsAuth = false;
-          updateAuthUI();
-          loadDriveFiles();
-          loadSpreadsheets();
-        },
-        (user) => {
-          state.user = user || null;
-          state.needsAuth = true;
-          updateAuthUI();
-        }
-      ).catch(() => {});
-
       const [outputs, motion, faceless, editor, skills] = await Promise.all([
         fetch('/api/outputs').then((r) => r.json()),
         fetch('/api/motion-styles').then((r) => r.json()),
@@ -1539,7 +569,6 @@
       famSel.addEventListener('change', renderMotion);
       document.getElementById('filter-format').addEventListener('change', renderMotion);
 
-      updateAuthUI();
       renderOutputs();
       renderMotion();
       renderFaceless();

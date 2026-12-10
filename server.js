@@ -428,24 +428,6 @@ app.post('/api/export/:id/finish', async (req, res) => {
   }
 });
 
-app.get('/api/firebase-config', (_req, res) => {
-  const cfgPath = path.join(ROOT, 'firebase-applet-config.json');
-  if (!fs.existsSync(cfgPath)) return res.status(404).json({ error: 'Firebase config not found' });
-  try {
-    const raw = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-    res.json({
-      projectId: raw.projectId,
-      appId: raw.appId,
-      apiKey: raw.apiKey,
-      authDomain: raw.authDomain,
-      storageBucket: raw.storageBucket,
-      messagingSenderId: raw.messagingSenderId,
-    });
-  } catch (err) {
-    res.status(500).json({ error: String(err) });
-  }
-});
-
 app.use('/assets/fonts', express.static(path.join(SKILLS_DIR, 'ai-video-editor', 'assets', 'fonts'), { dotfiles: 'allow' }));
 app.use('/vendor/three', express.static(path.join(SKILLS_DIR, 'faceless-shorts', 'styles', 'deep-dive', 'example', 'vendor'), { dotfiles: 'allow' }));
 app.use('/output', express.static(path.join(ROOT, 'output')));
