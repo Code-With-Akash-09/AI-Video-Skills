@@ -82,7 +82,8 @@ npm install
 This installs:
 - `ffmpeg-static` — local `ffmpeg` binary inside `node_modules`
 - `playwright-core` — headless Chrome frame capture
-- `kokoro-js` — free local Kokoro-82M neural voice generator (downloads the ~86 MB quantized model once on first use)
+- `kokoro-js` — free local Kokoro-82M neural voice generator (English, downloads the ~86 MB quantized model once on first use)
+- `msedge-tts` — neural TTS for Hindi (`hi-IN-MadhurNeural`, `hi-IN-SwaraNeural`) and multilingual voices with per-line pitch/rate control
 
 ### CLI helpers
 
@@ -92,8 +93,9 @@ This installs:
    # From a JSON script:
    node scripts/voiceover.mjs --script output/script.json --out output/narration.wav --timing output/timing.json
 
-   # Quick inline test:
+   # Quick inline test (English Kokoro or Hindi Edge Neural):
    node scripts/voiceover.mjs --text "How big do black holes get?|Start with Earth." --out output/narration.wav
+   node scripts/voiceover.mjs --voice hi-IN-MadhurNeural --text "हर हर महादेव!" --out output/narration.wav
 
    # List built-in narrator voices:
    node scripts/voiceover.mjs --list-voices

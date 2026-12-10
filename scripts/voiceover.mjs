@@ -1,40 +1,36 @@
 #!/usr/bin/env node
 /**
- * Free local neural voiceover + word timing generator using Kokoro-82M (`kokoro-js`).
+ * Free neural voiceover + word timing generator:
+ * - Local Kokoro-82M (`kokoro-js`) for English voices (am_michael, af_heart, ...)
+ * - Edge Neural TTS (`msedge-tts`) + `ffmpeg-static` for Hindi & multilingual voices (hi-IN-MadhurNeural, hi-IN-SwaraNeural, ...)
  *
  * Usage:
  *   node scripts/voiceover.mjs --script output/script.json --out output/narration.wav --timing output/timing.json
  *   node scripts/voiceover.mjs --text "First line.|Second line." --out output/narration.wav
+ *   node scripts/voiceover.mjs --voice hi-IN-MadhurNeural --text "हर हर महादेव!" --out output/narration.wav
  *   node scripts/voiceover.mjs --list-voices
- *
- * script.json format:
- *   {
- *     "voice": "am_michael",
- *     "speed": 1.05,
- *     "lead": 0.25,
- *     "gap": 0.32,
- *     "outro": 1.2,
- *     "lines": [
- *       { "id": "hook", "text": "How big do black holes get?", "gap": 0.3 },
- *       { "id": "earth", "text": "Start with Earth..." }
- *     ]
- *   }
  */
 import fs from 'fs';
 import path from 'path';
+import { execFileSync, spawn } from 'child_process';
+import { createRequire } from 'module';
 
+const require = createRequire(import.meta.url);
 const SR = 24000;
+
 const VOICES = {
-  am_michael: 'US male, steady explainer (default)',
-  am_puck: 'US male, lively, playful',
-  am_fenrir: 'US male, deeper',
-  am_onyx: 'US male, low',
-  af_heart: 'US female, warm',
-  af_bella: 'US female, bright',
-  af_nicole: 'US female, soft and close',
-  bm_george: 'UK male, documentary',
-  bm_fable: 'UK male, storyteller',
-  bf_emma: 'UK female, calm',
+  am_michael: 'US male, steady explainer (Kokoro local, default)',
+  am_puck: 'US male, lively, playful (Kokoro local)',
+  am_fenrir: 'US male, deeper (Kokoro local)',
+  am_onyx: 'US male, low (Kokoro local)',
+  af_heart: 'US female, warm (Kokoro local)',
+  af_bella: 'US female, bright (Kokoro local)',
+  af_nicole: 'US female, soft and close (Kokoro local)',
+  bm_george: 'UK male, documentary (Kokoro local)',
+  bm_fable: 'UK male, storyteller (Kokoro local)',
+  bf_emma: 'UK female, calm (Kokoro local)',
+  'hi-IN-MadhurNeural': 'Hindi male, clear narrator (Edge Neural)',
+  'hi-IN-SwaraNeural': 'Hindi female, expressive (Edge Neural)',
 };
 
 function parseArgs(argv) {
@@ -45,6 +41,9 @@ function parseArgs(argv) {
     timing: null,
     voice: null,
     speed: null,
+    engine: null,
+    pitch: null,
+    rate: null,
     listVoices: false,
     help: false,
   };
@@ -58,9 +57,62 @@ function parseArgs(argv) {
     else if (a === '--timing') opts.timing = argv[++i];
     else if (a === '--voice' || a === '-v') opts.voice = argv[++i];
     else if (a === '--speed' || a === '-s') opts.speed = parseFloat(argv[++i]);
+    else if (a === '--engine') opts.engine = argv[++i];
+    else if (a === '--pitch') opts.pitch = argv[++i];
+    else if (a === '--rate') opts.rate = argv[++i];
     else throw new Error(`Unknown option: ${a}`);
   }
   return opts;
+}
+
+function findFfmpeg() {
+  try {
+    const p = require('ffmpeg-static');
+    if (p && fs.existsSync(p)) return p;
+  } catch {}
+  try {
+    execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' });
+    return 'ffmpeg';
+  } catch {}
+  throw new Error('ffmpeg not found. Run `npm install` (for ffmpeg-static) or install ffmpeg on PATH.');
+}
+
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function speedToRate(speed, explicitRate) {
+  if (explicitRate) return explicitRate;
+  if (!speed || speed === 1) return '+0%';
+  const pct = Math.round((speed - 1) * 100);
+  return `${pct >= 0 ? '+' : ''}${pct}%`;
+}
+
+function decodeMp3ToFloat32(ffmpegPath, mp3Buf) {
+  return new Promise((resolve, reject) => {
+    const ff = spawn(
+      ffmpegPath,
+      ['-hide_banner', '-loglevel', 'error', '-f', 'mp3', '-i', 'pipe:0', '-f', 'f32le', '-ac', '1', '-ar', String(SR), 'pipe:1'],
+      { stdio: ['pipe', 'pipe', 'pipe'] }
+    );
+    const out = [];
+    const err = [];
+    ff.stdout.on('data', (c) => out.push(c));
+    ff.stderr.on('data', (c) => err.push(c));
+    ff.on('error', reject);
+    ff.on('close', (code) => {
+      if (code !== 0) return reject(new Error(`ffmpeg decode failed (${code}): ${Buffer.concat(err).toString()}`));
+      const buf = Buffer.concat(out);
+      const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+      resolve(new Float32Array(ab));
+    });
+    ff.stdin.end(mp3Buf);
+  });
 }
 
 function trimAudio(samples, thr = 0.008) {
@@ -103,11 +155,12 @@ if (opts.help) {
   console.log(`Usage:
   node scripts/voiceover.mjs --script output/script.json [--out output/narration.wav] [--timing output/timing.json]
   node scripts/voiceover.mjs --text "Line one.|Line two." [--voice am_michael] [--speed 1.05]
+  node scripts/voiceover.mjs --voice hi-IN-MadhurNeural --text "पहली पंक्ति।|दूसरी पंक्ति।" --out output/narration.wav
   node scripts/voiceover.mjs --list-voices`);
   process.exit(0);
 }
 if (opts.listVoices) {
-  for (const [k, desc] of Object.entries(VOICES)) console.log(`${k.padEnd(12)} ${desc}`);
+  for (const [k, desc] of Object.entries(VOICES)) console.log(`${k.padEnd(20)} ${desc}`);
   process.exit(0);
 }
 
@@ -126,13 +179,56 @@ const speed = opts.speed || cfg.speed || 1.05;
 const leadSec = cfg.lead ?? 0.25;
 const defaultGap = cfg.gap ?? 0.32;
 const outroSec = cfg.outro ?? 1.2;
+const defaultPitch = opts.pitch || cfg.pitch || '+0Hz';
+const defaultRate = opts.rate || cfg.rate || null;
 
-const { KokoroTTS } = await import('kokoro-js');
-console.log(`Loading Kokoro-82M (q8, cpu) with voice "${voice}" @ ${speed}x...`);
-const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
-  dtype: 'q8',
-  device: 'cpu',
-});
+const isNeuralVoice = (v) => String(v).includes('-');
+const engine = opts.engine || cfg.engine || (isNeuralVoice(voice) ? 'edge' : 'kokoro');
+
+let kokoroTts = null;
+let edgeModule = null;
+let ffmpegPath = null;
+const edgeClients = new Map();
+
+async function synthLine(text, lineVoice, lineSpeed, linePitch, lineRate) {
+  if (engine === 'edge' || isNeuralVoice(lineVoice)) {
+    if (!edgeModule) edgeModule = await import('msedge-tts');
+    if (!ffmpegPath) ffmpegPath = findFfmpeg();
+    const { MsEdgeTTS, OUTPUT_FORMAT } = edgeModule;
+    let client = edgeClients.get(lineVoice);
+    if (!client) {
+      client = new MsEdgeTTS();
+      await client.setMetadata(lineVoice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+      edgeClients.set(lineVoice, client);
+    }
+    const mp3Buf = await new Promise((resolve, reject) => {
+      const { audioStream } = client.toStream(escapeXml(text), {
+        pitch: linePitch || defaultPitch,
+        rate: speedToRate(lineSpeed, lineRate || defaultRate),
+        volume: '+0%',
+      });
+      const parts = [];
+      audioStream.on('data', (c) => parts.push(c));
+      audioStream.on('end', () => resolve(Buffer.concat(parts)));
+      audioStream.on('error', reject);
+    });
+    const raw = await decodeMp3ToFloat32(ffmpegPath, mp3Buf);
+    return trimAudio(raw);
+  }
+
+  if (!kokoroTts) {
+    const { KokoroTTS } = await import('kokoro-js');
+    console.log(`Loading Kokoro-82M (q8, cpu) with voice "${lineVoice}" @ ${lineSpeed}x...`);
+    kokoroTts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
+      dtype: 'q8',
+      device: 'cpu',
+    });
+  }
+  const out = await kokoroTts.generate(text, { voice: lineVoice, speed: lineSpeed });
+  return trimAudio(out.audio);
+}
+
+console.log(`Synthesizing ${cfg.lines.length} lines via ${engine} (default voice "${voice}")...`);
 
 const chunks = [new Float32Array(Math.floor(leadSec * SR))];
 let cursor = leadSec;
@@ -143,19 +239,22 @@ for (let i = 0; i < cfg.lines.length; i++) {
   const id = raw.id || `line_${i + 1}`;
   const isLast = i === cfg.lines.length - 1;
   const gapAfter = raw.gap ?? raw.gapAfter ?? (isLast ? outroSec : defaultGap);
+  const lineVoice = raw.voice || voice;
+  const lineSpeed = raw.speed || speed;
+  const linePitch = raw.pitch || defaultPitch;
+  const lineRate = raw.rate || defaultRate;
 
-  const out = await tts.generate(raw.text, { voice, speed });
-  const trimmed = trimAudio(out.audio);
+  const trimmed = await synthLine(raw.text, lineVoice, lineSpeed, linePitch, lineRate);
   const dur = trimmed.length / SR;
   const start = cursor;
   const end = cursor + dur;
 
   const words = raw.text.split(/\s+/).filter(Boolean);
   const weights = words.map((w, idx) => {
-    const clean = w.replace(/[^a-zA-Z0-9]/g, '').length;
+    const clean = w.replace(/[^\p{L}\p{N}]/gu, '').length;
     let extra = 2.5;
-    if (w.endsWith(',')) extra += 2.5;
-    else if (/[.?!]$/.test(w) && idx < words.length - 1) extra += 4.0;
+    if (/[,،]$/.test(w)) extra += 2.5;
+    else if (/[.?!।]$/.test(w) && idx < words.length - 1) extra += 4.0;
     return Math.max(1, clean) + extra;
   });
   const totalW = weights.reduce((a, b) => a + b, 0) || 1;
@@ -168,7 +267,7 @@ for (let i = 0; i < cfg.lines.length; i++) {
   });
 
   timings.push({ id, text: raw.text, start: Number(start.toFixed(3)), end: Number(end.toFixed(3)), words: wordTimings });
-  console.log(`${id.padEnd(12)} ${start.toFixed(2)} - ${end.toFixed(2)}  ${raw.text}`);
+  console.log(`${id.padEnd(14)} ${start.toFixed(2)} - ${end.toFixed(2)}  ${raw.text}`);
 
   chunks.push(trimmed);
   chunks.push(new Float32Array(Math.floor(gapAfter * SR)));
@@ -194,5 +293,5 @@ const outTiming = path.resolve(opts.timing || outWav.replace(/\.wav$/i, '.timing
 writeWav(outWav, merged, SR);
 const totalDur = Number((merged.length / SR).toFixed(3));
 fs.mkdirSync(path.dirname(outTiming), { recursive: true });
-fs.writeFileSync(outTiming, JSON.stringify({ duration: totalDur, voice, speed, lines: timings }, null, 2));
+fs.writeFileSync(outTiming, JSON.stringify({ duration: totalDur, voice, speed, engine, lines: timings }, null, 2));
 console.log(`Saved ${outWav} (${totalDur}s) and ${outTiming}`);

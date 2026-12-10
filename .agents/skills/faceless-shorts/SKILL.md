@@ -54,14 +54,15 @@ Original writing only: take a format you like, never another creator's script or
 reliable source (list them in `script.json` "sources"). Health topics: accurate, no gore, no scary misinformation.
 
 ## 3. Build
-1. `bash SKILL/scripts/new_video.sh <style> <short-name>` copies the example into `~/faceless-shorts/<short-name>/`.
+1. `bash SKILL/scripts/new_video.sh <style> <short-name>` copies the example into `~/faceless-shorts/<short-name>/` (or `output/<short-name>/` inside this workspace).
 2. Write `script.json` (lines + caps + gaps; see STYLE.md).
 3. Timing: `SKILL/scripts/py SKILL/scripts/voice.py <proj>` then `SKILL/scripts/py SKILL/scripts/words.py <proj>`
    (own recording: `words.py <proj> --audio their.m4a`; captions-only: `estimate.py <proj>`).
+   - **Hindi & non-English voices (Kokoro fallback):** Kokoro-82M only includes English voices (`en-us`/`en-gb`). For Hindi or other non-English scripts, generate narration + word timings using `node scripts/voiceover.mjs --script <lines.json> --out <proj>/data/narration.wav --timing <proj>/data/timing.json` (`hi-IN-MadhurNeural` / `hi-IN-SwaraNeural`), write `data/lines.json` & `data/words.json` from `timing.json`, load a matching Unicode font (e.g. `Noto Serif Devanagari` / `/assets/fonts/ttf/noto-sans-devanagari-700.ttf`), and use Unicode-aware word normalization (`/[^\p{L}\p{N}\p{M}]+/gu`) in `src/core/timing.js` and `src/core/captions.js`.
 4. Rewrite `src/shots.js`: one shot per line (or two for long lines), each placed with `cut(i)` and its key moments on
    words with `Wd('word', line)`. Reuse the kit (`src/core/kit.js`); add new components there, in the style's look.
 5. In the project: `node tools/capture.mjs check` (must say CHECK OK) → `node tools/capture.mjs cues` →
-   `SKILL/scripts/py tools/mix.py .` → QA (section 4) → `node tools/capture.mjs video renders/<name>.mp4`.
+   `SKILL/scripts/py tools/mix.py .` (or synthesize 48 kHz stereo `data/mix.wav` in Node with `ffmpeg-static` if Python `numpy`/`scipy` is unavailable) → QA (section 4) → `node tools/capture.mjs video renders/<name>.mp4`.
    Iterating on one shot: `node tools/capture.mjs frames review/f "4.2,4.6"` and look.
 
 ## 4. QA: never show a frame you haven't looked at

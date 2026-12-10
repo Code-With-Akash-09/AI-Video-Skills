@@ -12,6 +12,10 @@
     "url": "https://github.com/Code-With-Akash-09/AI-Video-Skills/issues"
   },
   "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check scripts/render.mjs && node --check scripts/voiceover.mjs && node --check scripts/setup-skills.mjs",
+    "lint": "node --check server.js && node --check scripts/render.mjs && node --check scripts/voiceover.mjs && node --check scripts/setup-skills.mjs",
     "setup:skills": "node scripts/setup-skills.mjs",
     "setup:skills:global": "node scripts/setup-skills.mjs --global",
     "check:skills": "node scripts/setup-skills.mjs --check",
@@ -22,5 +26,9 @@
     "ffmpeg-static": "^5.3.0",
     "kokoro-js": "^1.2.1",
     "playwright-core": "^1.65.2"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "msedge-tts": "^2.1.1"
   }
 }

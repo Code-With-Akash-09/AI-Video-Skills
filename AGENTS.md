@@ -13,7 +13,7 @@ This project makes videos with AI agents. Everything an agent needs lives in `.a
   - `motion-styles`: **the style library** (62 motion-graphics styles + a clone-a-style workflow)
 - **Styles:** `.agents/skills/motion-styles/styles/<style-slug>/STYLE.md` (index in `.agents/skills/motion-styles/SKILL.md`)
 - **Clone a new style from screenshots:** `.agents/skills/motion-styles/clone-a-style.md`
-- **Render & Voiceover helpers (Node.js):** `scripts/voiceover.mjs` (local Kokoro-82M narration + word timings) and `scripts/render.mjs` (headless Chrome + `ffmpeg-static` MP4 export for any `motion-styles` HTML file)
+- **Render & Voiceover helpers (Node.js):** `scripts/voiceover.mjs` (local Kokoro-82M for English + Edge Neural TTS via `msedge-tts` for Hindi and multilingual narration + word timings) and `scripts/render.mjs` (headless Chrome + `ffmpeg-static` MP4 export for any `motion-styles` HTML file)
 
 ## Rules
 
@@ -21,6 +21,7 @@ This project makes videos with AI agents. Everything an agent needs lives in `.a
 2. **Every video must use a style from `motion-styles`.**
    - If the user names a style, use it. Otherwise pick the best fit from the index in `.agents/skills/motion-styles/SKILL.md`, say which one you chose and why, and offer 2 or 3 alternatives.
    - Open `styles/<slug>/STYLE.md`, replace `{{TOPIC}}` (and `{{VOICEOVER_TIMING}}` if there is narration) and follow the prompt. Never invent or paraphrase a style prompt from memory.
+   - When creating narrated videos (English via Kokoro-82M or Hindi/multilingual via Edge Neural voices such as `hi-IN-MadhurNeural` / `hi-IN-SwaraNeural`), generate the `.wav` + `.timing.json` with `scripts/voiceover.mjs` into `output/`, align `TL` and scene beats to the timing JSON, and pre-load the generated `.wav` in the HTML player (`voAudio = new Audio('/output/...')`) so voiceover + ducked SFX play immediately.
    - If the user wants a look that is not in the library, use the clone-a-style workflow.
 3. Styles 01 to 07 are 16:9; styles 08 to 62 are 9:16 vertical. Match the format to the video (Shorts/Reels/TikTok are vertical).
 4. Do not put real logos, brand names or real people in generated videos. Double-check facts and numbers shown on screen.
