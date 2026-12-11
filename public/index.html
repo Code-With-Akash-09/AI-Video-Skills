@@ -201,6 +201,7 @@
       <div id="export-status" class="viewer-bar" hidden style="border-color: var(--accent);">
         <span id="export-status-text" style="font-weight:600; color:var(--accent);">Preparing MP4...</span>
         <progress id="export-progress" max="100" value="0" style="flex:1 1 220px; accent-color: var(--accent); height: 10px;"></progress>
+        <button id="export-save-btn" class="btn btn-primary" type="button" hidden>Save MP4</button>
       </div>
       <iframe id="player-iframe" class="viewer-frame" title="Animation Preview"></iframe>
     </section>
@@ -220,6 +221,7 @@
       <div id="outputs-export-status" class="viewer-bar" hidden style="margin-bottom: 14px; border-color: var(--accent);">
         <span id="outputs-export-text" style="font-weight:600; color:var(--accent);">Rendering MP4...</span>
         <progress id="outputs-export-progress" max="100" value="0" style="flex:1 1 220px; accent-color: var(--accent); height: 10px;"></progress>
+        <button id="outputs-export-save" class="btn btn-primary" type="button" hidden>Save MP4</button>
       </div>
       <div id="outputs-grid" class="grid"></div>
     </section>
@@ -292,9 +294,11 @@
     const exportStatus = document.getElementById('export-status');
     const exportStatusText = document.getElementById('export-status-text');
     const exportProgress = document.getElementById('export-progress');
+    const exportSaveBtn = document.getElementById('export-save-btn');
     const outputsExportStatus = document.getElementById('outputs-export-status');
     const outputsExportText = document.getElementById('outputs-export-text');
     const outputsExportProgress = document.getElementById('outputs-export-progress');
+    const outputsExportSave = document.getElementById('outputs-export-save');
 
     function setTab(name) {
       state.tab = name;
@@ -316,6 +320,7 @@
       viewDoc.hidden = true;
       viewPlayer.hidden = false;
       exportStatus.hidden = true;
+      exportSaveBtn.hidden = true;
       document.getElementById('player-title').textContent = title;
       document.getElementById('player-meta').textContent = meta;
       document.getElementById('player-open').href = url;
@@ -327,17 +332,32 @@
       playerIframe.src = url;
     }
 
-    async function runMp4Download({ url, outputName, downloadUrl, statusEl, textEl, progEl, btn, skipDownload = false }) {
+    async function runMp4Download({ url, outputName, downloadUrl, statusEl, textEl, progEl, saveBtn, btn, skipDownload = false, pausePlayer = false }) {
       if (downloadUrl) {
-        if (!skipDownload) triggerFileDownload(downloadUrl, outputName);
+        if (!skipDownload) await triggerFileDownload(downloadUrl, outputName);
+        if (saveBtn) {
+          saveBtn.hidden = false;
+          saveBtn.onclick = () => triggerFileDownload(downloadUrl, outputName);
+        }
         return { fileName: outputName, downloadUrl };
       }
       if (state.exporting) return null;
       state.exporting = true;
+      const initialLabel = btn ? btn.textContent : 'Render & Download MP4';
+      let succeeded = false;
+      const shouldPausePlayer = pausePlayer && state.currentPlayer && state.currentPlayer.url === url;
+      if (shouldPausePlayer) {
+        // Avoid running two simultaneous 1080x1920 WebGL contexts during export.
+        playerIframe.src = 'about:blank';
+      }
       if (btn) { btn.disabled = true; btn.textContent = 'Exporting...'; }
+      if (saveBtn) saveBtn.hidden = true;
       statusEl.hidden = false;
       textEl.textContent = 'Preparing MP4 export...';
       progEl.value = 0;
+      if (shouldPausePlayer) {
+        await new Promise((r) => setTimeout(r, 150));
+      }
       try {
         const res = await exportVideoToMp4({
           videoUrl: url,
@@ -348,11 +368,17 @@
             if (typeof p.pct === 'number') progEl.value = p.pct;
           },
         });
+        succeeded = true;
         state.outputs = await fetch('/api/outputs').then((r) => r.json());
         renderOutputs();
         if (state.currentPlayer && state.currentPlayer.url === url) {
           state.currentPlayer.downloadUrl = res.downloadUrl;
           playerDownloadBtn.textContent = 'Download MP4';
+        }
+        textEl.textContent = 'MP4 ready! Click Save MP4 if download did not start automatically.';
+        if (saveBtn) {
+          saveBtn.hidden = false;
+          saveBtn.onclick = () => triggerFileDownload(res.downloadUrl, res.fileName || outputName);
         }
         return res;
       } catch (err) {
@@ -360,9 +386,12 @@
         return null;
       } finally {
         state.exporting = false;
+        if (shouldPausePlayer && !viewPlayer.hidden && state.currentPlayer && state.currentPlayer.url === url) {
+          playerIframe.src = url;
+        }
         if (btn) {
           btn.disabled = false;
-          btn.textContent = 'Download MP4';
+          btn.textContent = succeeded ? 'Download MP4' : initialLabel;
         }
       }
     }
@@ -376,7 +405,9 @@
         statusEl: exportStatus,
         textEl: exportStatusText,
         progEl: exportProgress,
+        saveBtn: exportSaveBtn,
         btn: playerDownloadBtn,
+        pausePlayer: true,
       });
     });
 
@@ -518,8 +549,8 @@
           <div class="card-actions" style="flex-wrap:wrap;">
             <button type="button" class="btn btn-primary" data-play>Play Video</button>
             <button type="button" class="btn" data-mp4>${o.hasMp4 ? '⬇ Download MP4' : '⬇ Export MP4'}</button>
-            ${o.audioDownloadUrl ? `<a class="btn" href="${o.audioDownloadUrl}" download>Audio (.wav)</a>` : ''}
-            ${o.projectBundleUrl ? `<a class="btn" href="${o.projectBundleUrl}" download>Blender (.py)</a>` : ''}
+            ${o.audioDownloadUrl ? `<a class="btn" href="${o.audioDownloadUrl}" data-dl="${o.slug || 'audio'}-mix.wav" download>Audio (.wav)</a>` : ''}
+            ${o.projectBundleUrl ? `<a class="btn" href="${o.projectBundleUrl}" data-dl="${o.slug || 'story'}.py" download>Blender (.py)</a>` : ''}
             <a class="btn" href="${o.url}" target="_blank" rel="noopener">Open Tab</a>
           </div>
         `;
@@ -535,7 +566,14 @@
             statusEl: outputsExportStatus,
             textEl: outputsExportText,
             progEl: outputsExportProgress,
+            saveBtn: outputsExportSave,
             btn: mp4Btn,
+          });
+        });
+        card.querySelectorAll('a[data-dl]').forEach((a) => {
+          a.addEventListener('click', (e) => {
+            e.preventDefault();
+            triggerFileDownload(a.getAttribute('href'), a.dataset.dl);
           });
         });
         grid.appendChild(card);

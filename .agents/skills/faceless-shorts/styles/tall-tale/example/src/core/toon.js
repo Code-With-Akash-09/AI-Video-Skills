@@ -182,10 +182,16 @@ function eye(g, x, y, S, side, L) {
   if (bl > 0.6) { g.lineWidth = 8; g.beginPath(); g.moveTo(x - 14, y + 4); g.quadraticCurveTo(x, y + 10, x + 14, y + 4); g.stroke(); return; }
   // pupil
   const px = x + lx * 9, py = y + ly * 8;
-  g.beginPath(); g.ellipse(px, py, 13, 17 * (1 - bl * 0.6), 0, 0, 7); g.fill();
-  if (m === 'smug' || m === 'tired' || m === 'sly' || m === 'proud') {           // heavy lid over the top half
-    g.fillStyle = L.head; g.fillRect(x - 24, y - 28, 48, 26 + (m === 'tired' ? 6 : 0));
-    g.lineWidth = 7; g.beginPath(); g.moveTo(x - 20, y - 2 + (m === 'tired' ? 6 : 0)); g.lineTo(x + 20, y - 2 + (m === 'tired' ? 6 : 0)); g.stroke();
+  const heavy = m === 'smug' || m === 'tired' || m === 'sly' || m === 'proud';
+  const lidY = y - 2 + (m === 'tired' ? 6 : 0);
+  if (heavy) {
+    g.save();
+    g.beginPath(); g.rect(x - 28, lidY, 56, 46); g.clip();
+    g.beginPath(); g.ellipse(px, py, 13, 17 * (1 - bl * 0.6), 0, 0, 7); g.fill();
+    g.restore();
+    g.lineWidth = 7; g.beginPath(); g.moveTo(x - 20, lidY); g.lineTo(x + 20, lidY); g.stroke();
+  } else {
+    g.beginPath(); g.ellipse(px, py, 13, 17 * (1 - bl * 0.6), 0, 0, 7); g.fill();
   }
   if (m === 'sad' || m === 'worried') { g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(px - 3, py - 5, 3.5, 0, 7); g.fill(); }
 }
@@ -316,35 +322,60 @@ function blobTex() {
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128); shadowTex = new THREE.CanvasTexture(c); return shadowTex;
 }
 
+const PAD_X = 128, PAD_TOP = 200, PAD_BOT = 56;
+const CW = 512 + PAD_X * 2, CH = 1024 + PAD_TOP + PAD_BOT;
+
 export class Toon {
-  /** height = metres from feet to the top of the head (≈1.75); res = canvas scale (2 = 1024x2048) */
+  /** height = metres from feet to the top of the head (≈1.75); res = canvas scale (2 = padded high-res) */
   constructor(look = {}, { height = 1.75, res = 2, castShadow = true } = {}) {
     this.look = look; this.res = res;
-    this.canvas = document.createElement('canvas'); this.canvas.width = 512 * res; this.canvas.height = 1024 * res;
+    this.canvas = document.createElement('canvas'); this.canvas.width = CW * res; this.canvas.height = CH * res;
     this.g = this.canvas.getContext('2d');
-    this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
-    const H = height / 0.96, Wd = H / 2;                       // the head top sits ~4% below the canvas top
-    const geo = new THREE.PlaneGeometry(Wd, H); geo.translate(0, H / 2 - H * (24 / 1024), 0);
-    this.mat = new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, toneMapped: false });
+    this.tex = new THREE.CanvasTexture(this.canvas);
+    this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.tex.generateMipmaps = false;
+    this.tex.minFilter = THREE.LinearFilter;
+    this.tex.magFilter = THREE.LinearFilter;
+    this.tex.anisotropy = 4;
+    const origWd = (height / 0.96) / 2;
+    const H = height * (CH / 960), Wd = height * (CW / 960);
+    const geo = new THREE.PlaneGeometry(Wd, H);
+    geo.translate(0, H / 2 - H * ((24 + PAD_BOT) / CH), 0);
+    this.mat = new THREE.MeshBasicMaterial({ map: this.tex, transparent: false, alphaTest: 0.5, side: THREE.DoubleSide, toneMapped: false });
     this.mesh = new THREE.Mesh(geo, this.mat);
     this.mesh.castShadow = castShadow;
-    this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.tex, alphaTest: 0.5 });
-    this.blob = new THREE.Mesh(new THREE.PlaneGeometry(Wd * 0.9, Wd * 0.34), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.55 }));
-    this.blob.rotation.x = -Math.PI / 2; this.blob.position.y = 0.01;
+    this.mesh.userData.isCutout = true;
+    this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.tex, alphaTest: 0.5, side: THREE.DoubleSide });
+    this.blob = new THREE.Mesh(
+      new THREE.PlaneGeometry(origWd * 0.9, origWd * 0.34),
+      new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+    );
+    this.blob.rotation.x = -Math.PI / 2; this.blob.position.y = 0.012;
+    this.blob.userData.skipDepth = true;
     this.group = new THREE.Group(); this.pivot = new THREE.Group(); this.pivot.add(this.mesh); this.group.add(this.pivot, this.blob);
     this.key = ''; this.H = H; this.set({});
   }
   /** redraws only when the state changed */
   set(st = {}) {
-    const key = JSON.stringify(st, (k, v) => (typeof v === 'function' ? (v.name || String(v).length) : typeof v === 'number' ? Math.round(v * 100) / 100 : v));
+    const key = JSON.stringify(st, (k, v) => (typeof v === 'function' ? String(v) : typeof v === 'number' ? Math.round(v * 100) / 100 : v));
     if (key === this.key) return this;
     this.key = key; this.st = st;
     const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    g.scale(this.res, this.res); this.hands = drawToon(g, this.look, st);
+    g.save();
+    g.scale(this.res, this.res);
+    g.translate(PAD_X, PAD_TOP);
+    this.hands = drawToon(g, this.look, st);
+    g.restore();
     this.tex.needsUpdate = true; return this;
   }
   /** turn the cut-out to face the camera (around the vertical axis only) */
-  face(cam) { const p = new THREE.Vector3(); this.group.getWorldPosition(p); this.pivot.rotation.y = Math.atan2(cam.position.x - p.x, cam.position.z - p.z) - this.group.rotation.y; return this; }
+  face(cam) {
+    const p = new THREE.Vector3(); this.group.getWorldPosition(p);
+    const q = new THREE.Quaternion(); this.group.getWorldQuaternion(q);
+    const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+    this.pivot.rotation.y = Math.atan2(cam.position.x - p.x, cam.position.z - p.z) - e.y;
+    return this;
+  }
   tint(col) { this.mat.color.set(col); return this; }
   /** change the look (e.g. more stamps) and force a redraw */
   restyle(patch) { Object.assign(this.look, patch); this.key = ''; return this; }

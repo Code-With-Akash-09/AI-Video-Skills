@@ -34,21 +34,35 @@ function resolveUrl(base, rel) {
   }
 }
 
-export function triggerFileDownload(url, fileName) {
-  const a = document.createElement('a');
-  a.href = url;
-  if (fileName) a.download = fileName;
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+export async function triggerFileDownload(url, fileName) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Download failed (${res.status})`);
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = fileName || 'video.mp4';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+  } catch {
+    const a = document.createElement('a');
+    a.href = url;
+    if (fileName) a.download = fileName;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
 }
 
 export async function exportVideoToMp4({
   videoUrl,
   outputName,
   fps = 24,
-  quality = 0.9,
+  quality = 0.88,
   existingWindow = null,
   onProgress = () => {},
 }) {
@@ -56,31 +70,68 @@ export async function exportVideoToMp4({
   let win = existingWindow;
 
   try {
+    const winErrors = [];
     if (!win) {
       onProgress({ phase: 'loading', pct: 2, text: 'Loading video renderer...' });
-      iframe = document.createElement('iframe');
       const u = new URL(videoUrl, location.origin);
+      if (u.pathname.endsWith('/')) {
+        window.__EXPORT_CACHE__ = window.__EXPORT_CACHE__ || {};
+        await Promise.all(['script.json', 'data/lines.json', 'data/words.json'].map(async (rel) => {
+          const pathName = new URL(rel, u.href).pathname;
+          try {
+            const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const t = ac ? setTimeout(() => ac.abort(), 8000) : null;
+            const r = await fetch(pathName, ac ? { signal: ac.signal } : undefined);
+            if (t) clearTimeout(t);
+            if (r.ok) window.__EXPORT_CACHE__[pathName] = await r.json();
+          } catch {}
+        }));
+      }
+      iframe = document.createElement('iframe');
       u.searchParams.set('capture', '1');
+      if (!u.searchParams.has('res')) u.searchParams.set('res', '0.6');
+      if (!u.searchParams.has('aa')) u.searchParams.set('aa', '0');
+      if (!u.searchParams.has('shadow')) u.searchParams.set('shadow', '1024');
       iframe.src = u.pathname + u.search;
-      iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:1080px;height:1920px;border:0;opacity:0;pointer-events:none;';
+      // Keep iframe inside viewport with non-zero opacity so browsers do not throttle WebGL/fonts.
+      iframe.style.cssText = 'position:fixed;left:0;top:0;width:1080px;height:1920px;border:0;opacity:0.001;z-index:-9999;pointer-events:none;';
       document.body.appendChild(iframe);
       await new Promise((resolve, reject) => {
         iframe.onload = resolve;
         iframe.onerror = () => reject(new Error('Failed to load video page'));
       });
       win = iframe.contentWindow;
+      try {
+        win.addEventListener('error', (ev) => {
+          winErrors.push(ev?.error?.message || ev?.message || 'Script error');
+        });
+        win.addEventListener('unhandledrejection', (ev) => {
+          winErrors.push(ev?.reason?.message || String(ev?.reason || 'Unhandled rejection'));
+        });
+      } catch {}
     }
 
     // Wait for either window.OP (Faceless Shorts) or window.seek (Motion Styles)
-    const deadline = Date.now() + 25000;
+    const startWait = Date.now();
+    const deadline = startWait + 90000;
     let mode = null;
+    let lastPhase = '';
     while (Date.now() < deadline) {
       if (win.OP?.bootError) throw new Error(win.OP.bootError);
       if (win.OP?.ready) { mode = 'op'; break; }
       if (win.__ready === true && typeof win.seek === 'function') { mode = 'seek'; break; }
+      const phase = win.OP?.bootPhase || (win.__ready === false ? 'loading' : 'booting');
+      if (phase !== lastPhase) {
+        lastPhase = phase;
+        const pct = Math.min(8, 2 + Math.floor((Date.now() - startWait) / 4000));
+        onProgress({ phase: 'loading', pct, text: `Initializing video engine (${phase})...` });
+      }
       await new Promise((r) => setTimeout(r, 80));
     }
-    if (!mode) throw new Error('Video engine did not finish initializing');
+    if (!mode) {
+      const diag = `OP=${typeof win.OP}, phase=${win.OP?.bootPhase || 'none'}, ready=${String(win.OP?.ready)}, __ready=${String(win.__ready)}${winErrors.length ? ', err=' + winErrors.join('; ') : ''}`;
+      throw new Error(`Video engine did not finish initializing (${diag})`);
+    }
 
     const doc = win.document;
     try { await doc.fonts.ready; } catch {}
@@ -144,7 +195,7 @@ export async function exportVideoToMp4({
         }, 'image/jpeg', quality);
       });
 
-    const BATCH = 12;
+    const BATCH = 4;
     let batch = [];
     const flushBatch = async () => {
       if (!batch.length) return;
@@ -172,7 +223,7 @@ export async function exportVideoToMp4({
       if (batch.length >= BATCH || i === totalFrames - 1) {
         await flushBatch();
       }
-      if (i % 6 === 0 || i === totalFrames - 1) {
+      if (i % 4 === 0 || i === totalFrames - 1) {
         const pct = 14 + Math.round(((i + 1) / totalFrames) * 82);
         onProgress({
           phase: 'frames',
@@ -181,6 +232,7 @@ export async function exportVideoToMp4({
           totalFrames,
           text: `Rendering MP4: ${pct}% (${i + 1}/${totalFrames} frames)`,
         });
+        await new Promise((r) => setTimeout(r, 0));
       }
     }
 
@@ -188,10 +240,11 @@ export async function exportVideoToMp4({
     const finRes = await fetch(`/api/export/${encodeURIComponent(id)}/finish`, { method: 'POST' });
     if (!finRes.ok) throw new Error(await finRes.text());
     const fin = await finRes.json();
-    onProgress({ phase: 'done', pct: 100, text: 'MP4 ready! Downloading...', ...fin });
-    triggerFileDownload(fin.downloadUrl, fin.fileName);
+    onProgress({ phase: 'done', pct: 100, text: 'MP4 ready!', ...fin });
+    await triggerFileDownload(fin.downloadUrl, fin.fileName);
     return fin;
   } finally {
     if (iframe) iframe.remove();
+    delete window.__EXPORT_CACHE__;
   }
 }

@@ -1,5 +1,4 @@
 // Renderer + cartoon-film look: neutral tone curve (keeps colours saturated), soft shadows, environment light, bloom, depth of field, vignette + grain.
-//   const E = makeEngine(canvas)   ·   E.render(scene, camera, { bloom, focus, aperture, maxblur, grade })
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -10,7 +9,6 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export const W = 1080, H = 1920;
-/** render quality from the URL: ?res=0.6 renders 3D at 60% size (upscaled), ?aa=0 turns MSAA off, ?shadow=1024 */
 const Q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 export const RES = +(Q.get('res') || 1), AA = +(Q.get('aa') ?? 4), SHADOW = +(Q.get('shadow') || 2048);
 const GRADE = {
@@ -24,7 +22,7 @@ const GRADE = {
 };
 
 export function makeEngine(canvas, { w = W, h = H, samples = 4, shadowSize = 2048 } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: samples > 0, preserveDrawingBuffer: true });
   renderer.setSize(w, h, false); renderer.setPixelRatio(1);
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -33,13 +31,72 @@ export function makeEngine(canvas, { w = W, h = H, samples = 4, shadowSize = 204
   renderer.userData = { shadowSize };
   const composer = new EffectComposer(renderer, rt); composer.setSize(w, h);
   const rp = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); composer.addPass(rp);
-  const bokeh = new BokehPass(rp.scene, rp.camera, { focus: 3, aperture: 0.002, maxblur: 0.008 }); composer.addPass(bokeh);
+  const bokeh = new BokehPass(rp.scene, rp.camera, { focus: 3, aperture: 0.002, maxblur: 0.008 });
+  const origBokehRender = bokeh.render.bind(bokeh);
+  bokeh.render = function (rndr, writeBuffer, readBuffer, deltaTime, maskActive) {
+    const sc = this.scene;
+    const cam = this.camera;
+    const cutouts = [];
+    const skipped = [];
+    const nonCutouts = [];
+    sc.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.userData?.skipDepth) skipped.push([o, o.visible]);
+      else if (o.userData?.isCutout && o.customDepthMaterial) cutouts.push([o, o.visible, o.material]);
+      else nonCutouts.push([o, o.visible]);
+    });
+    if (!cutouts.length && !skipped.length) {
+      return origBokehRender(rndr, writeBuffer, readBuffer, deltaTime, maskActive);
+    }
+    const oldClearColor = rndr.getClearColor(new THREE.Color());
+    const oldClearAlpha = rndr.getClearAlpha();
+    const oldAutoClear = rndr.autoClear;
+    try {
+      skipped.forEach(([o]) => { o.visible = false; });
+      cutouts.forEach(([o]) => { o.visible = false; });
+      sc.overrideMaterial = this.materialDepth;
+      rndr.autoClear = false;
+      rndr.setClearColor(0xffffff);
+      rndr.setClearAlpha(1.0);
+      rndr.setRenderTarget(this.renderTargetDepth);
+      rndr.clear();
+      rndr.render(sc, cam);
+
+      sc.overrideMaterial = null;
+      nonCutouts.forEach(([o]) => { o.visible = false; });
+      cutouts.forEach(([o, vis]) => {
+        o.visible = vis;
+        o.material = o.customDepthMaterial;
+      });
+      rndr.render(sc, cam);
+
+      this.uniforms['tColor'].value = readBuffer.texture;
+      this.uniforms['nearClip'].value = cam.near;
+      this.uniforms['farClip'].value = cam.far;
+      if (this.renderToScreen) {
+        rndr.setRenderTarget(null);
+        this.fsQuad.render(rndr);
+      } else {
+        rndr.setRenderTarget(writeBuffer);
+        rndr.clear();
+        this.fsQuad.render(rndr);
+      }
+    } finally {
+      sc.overrideMaterial = null;
+      skipped.forEach(([o, vis]) => { o.visible = vis; });
+      nonCutouts.forEach(([o, vis]) => { o.visible = vis; });
+      cutouts.forEach(([o, vis, mat]) => { o.visible = vis; o.material = mat; });
+      rndr.setClearColor(oldClearColor);
+      rndr.setClearAlpha(oldClearAlpha);
+      rndr.autoClear = oldAutoClear;
+    }
+  };
+  composer.addPass(bokeh);
   const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.35, 0.6, 0.85); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(GRADE); composer.addPass(grade);
   return {
     renderer, envMap, composer,
-    /** look = { bloom, bloomThreshold, focus (m), aperture (0 = all sharp), maxblur, exposure, vignette, grain, warm, t } */
     render(scene, camera, look = {}) {
       rp.scene = scene; rp.camera = camera; bokeh.scene = scene; bokeh.camera = camera;
       bokeh.enabled = (look.aperture ?? 0.0015) > 0;
@@ -51,7 +108,6 @@ export function makeEngine(canvas, { w = W, h = H, samples = 4, shadowSize = 204
     },
   };
 }
-/** the default light rig: warm key with soft shadow, cool fill, rim, sky/ground bounce. Returns { key, rim, group } */
 export function lightRig(scene, { key = '#FFE2C2', keyI = 3.2, keyPos = [2.5, 4, 3], rimCol = '#BFD8FF', rimI = 2.2, sky = '#FFF4E6', ground = '#8C6E55', hemiI = 0.9, shadowBox = 3, target = [0, 1, 0] } = {}) {
   const g = new THREE.Group(); scene.add(g);
   const k = new THREE.DirectionalLight(key, keyI); k.position.set(...keyPos); k.target.position.set(...target); k.castShadow = true;

@@ -381,12 +381,23 @@ app.post('/api/export/:id/begin', (req, res) => {
 
   const ff = spawn(ffmpegPath, args, { stdio: ['pipe', 'ignore', 'pipe'] });
   job.ff = ff;
+  job.exited = false;
+  job.exitCode = null;
+  job.stdinErr = null;
+  ff.stdin.on('error', (err) => {
+    job.stdinErr = err;
+  });
   ff.stderr.on('data', (chunk) => {
     job.stderr = (job.stderr + chunk.toString()).slice(-4000);
   });
   job.donePromise = new Promise((resolve, reject) => {
-    ff.on('error', reject);
+    ff.on('error', (err) => {
+      job.exited = true;
+      reject(err);
+    });
     ff.on('close', (code) => {
+      job.exited = true;
+      job.exitCode = code;
       if (code === 0) resolve();
       else reject(new Error(`ffmpeg exited ${code}: ${job.stderr}`));
     });
@@ -397,10 +408,25 @@ app.post('/api/export/:id/begin', (req, res) => {
 app.post('/api/export/:id/frame', rawOctet, async (req, res) => {
   const job = exportJobs.get(req.params.id);
   if (!job || !job.ff) return res.status(404).send('Export job not ready');
+  if (job.exited || job.stdinErr) {
+    return res.status(500).send(`ffmpeg stopped early (${job.exitCode}): ${job.stderr || job.stdinErr?.message || ''}`);
+  }
   if (!req.body || !req.body.length) return res.json({ ok: true });
   try {
     if (!job.ff.stdin.write(req.body)) {
-      await new Promise((resolve) => job.ff.stdin.once('drain', resolve));
+      await new Promise((resolve, reject) => {
+        const onDrain = () => { cleanup(); resolve(); };
+        const onErr = (err) => { cleanup(); reject(err); };
+        const onClose = () => { cleanup(); reject(new Error(job.stderr || 'ffmpeg closed during frame write')); };
+        const cleanup = () => {
+          job.ff.stdin.off('drain', onDrain);
+          job.ff.stdin.off('error', onErr);
+          job.ff.off('close', onClose);
+        };
+        job.ff.stdin.once('drain', onDrain);
+        job.ff.stdin.once('error', onErr);
+        job.ff.once('close', onClose);
+      });
     }
     res.json({ ok: true });
   } catch (err) {
@@ -412,7 +438,9 @@ app.post('/api/export/:id/finish', async (req, res) => {
   const job = exportJobs.get(req.params.id);
   if (!job || !job.ff) return res.status(404).send('Export job not ready');
   try {
-    job.ff.stdin.end();
+    if (!job.ff.stdin.destroyed && !job.ff.stdin.writableEnded) {
+      job.ff.stdin.end();
+    }
     await job.donePromise;
     res.json({
       ok: true,
@@ -421,6 +449,7 @@ app.post('/api/export/:id/finish', async (req, res) => {
       downloadUrl: `/api/outputs/download?file=${encodeURIComponent(job.fileName)}`,
     });
   } catch (err) {
+    console.error('[export] failed:', err);
     res.status(500).send(String(err));
   } finally {
     exportJobs.delete(job.id);
