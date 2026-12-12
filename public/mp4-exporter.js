@@ -74,6 +74,10 @@ export async function exportVideoToMp4({
     if (!win) {
       onProgress({ phase: 'loading', pct: 2, text: 'Loading video renderer...' });
       const u = new URL(videoUrl, location.origin);
+      const probe = await fetch(u.pathname, { cache: 'no-store' });
+      if (!probe.ok) {
+        throw new Error(`Video page returned HTTP ${probe.status} (${u.pathname}). Please refresh the video list or regenerate this video.`);
+      }
       if (u.pathname.endsWith('/')) {
         window.__EXPORT_CACHE__ = window.__EXPORT_CACHE__ || {};
         await Promise.all(['script.json', 'data/lines.json', 'data/words.json'].map(async (rel) => {
@@ -95,20 +99,28 @@ export async function exportVideoToMp4({
       iframe.src = u.pathname + u.search;
       // Keep iframe inside viewport with non-zero opacity so browsers do not throttle WebGL/fonts.
       iframe.style.cssText = 'position:fixed;left:0;top:0;width:1080px;height:1920px;border:0;opacity:0.001;z-index:-9999;pointer-events:none;';
-      document.body.appendChild(iframe);
-      await new Promise((resolve, reject) => {
+      const attachWinListeners = (w) => {
+        try {
+          const d = w?.document;
+          if (!w || !d || d.__exportHooksAttached) return;
+          d.__exportHooksAttached = true;
+          w.addEventListener('error', (ev) => {
+            winErrors.push(ev?.error?.message || ev?.message || 'Script error');
+          });
+          w.addEventListener('unhandledrejection', (ev) => {
+            winErrors.push(ev?.reason?.message || String(ev?.reason || 'Unhandled rejection'));
+          });
+        } catch {}
+      };
+      const loadDone = new Promise((resolve, reject) => {
         iframe.onload = resolve;
         iframe.onerror = () => reject(new Error('Failed to load video page'));
       });
+      document.body.appendChild(iframe);
+      attachWinListeners(iframe.contentWindow);
+      await loadDone;
       win = iframe.contentWindow;
-      try {
-        win.addEventListener('error', (ev) => {
-          winErrors.push(ev?.error?.message || ev?.message || 'Script error');
-        });
-        win.addEventListener('unhandledrejection', (ev) => {
-          winErrors.push(ev?.reason?.message || String(ev?.reason || 'Unhandled rejection'));
-        });
-      } catch {}
+      attachWinListeners(win);
     }
 
     // Wait for either window.OP (Faceless Shorts) or window.seek (Motion Styles)
@@ -120,6 +132,15 @@ export async function exportVideoToMp4({
       if (win.OP?.bootError) throw new Error(win.OP.bootError);
       if (win.OP?.ready) { mode = 'op'; break; }
       if (win.__ready === true && typeof win.seek === 'function') { mode = 'seek'; break; }
+      if (winErrors.length && !win.OP && win.__ready === undefined) {
+        throw new Error(`Video script error: ${winErrors.join('; ')}`);
+      }
+      if (!win.OP && win.__ready === undefined && Date.now() - startWait > 12000) {
+        const hasScripts = !!win.document?.querySelector('script');
+        if (!hasScripts) {
+          throw new Error('Loaded page does not contain a video player script.');
+        }
+      }
       const phase = win.OP?.bootPhase || (win.__ready === false ? 'loading' : 'booting');
       if (phase !== lastPhase) {
         lastPhase = phase;
