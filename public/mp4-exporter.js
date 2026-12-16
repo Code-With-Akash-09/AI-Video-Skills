@@ -74,19 +74,15 @@ export async function exportVideoToMp4({
     if (!win) {
       onProgress({ phase: 'loading', pct: 2, text: 'Loading video renderer...' });
       const u = new URL(videoUrl, location.origin);
-      if (u.pathname.endsWith('/')) {
-        window.__EXPORT_CACHE__ = window.__EXPORT_CACHE__ || {};
-        await Promise.all(['script.json', 'data/lines.json', 'data/words.json'].map(async (rel) => {
-          const pathName = new URL(rel, u.href).pathname;
-          try {
-            const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            const t = ac ? setTimeout(() => ac.abort(), 8000) : null;
-            const r = await fetch(pathName, ac ? { signal: ac.signal } : undefined);
-            if (t) clearTimeout(t);
-            if (r.ok) window.__EXPORT_CACHE__[pathName] = await r.json();
-          } catch {}
-        }));
+      const lastSeg = u.pathname.split('/').pop() || '';
+      if (!u.pathname.endsWith('/') && !lastSeg.includes('.')) {
+        u.pathname += '/';
       }
+      const preflight = await fetch(u.pathname + u.search, { cache: 'no-store' });
+      if (!preflight.ok) {
+        throw new Error(`Video preview returned ${preflight.status} (${u.pathname})`);
+      }
+
       iframe = document.createElement('iframe');
       u.searchParams.set('capture', '1');
       if (!u.searchParams.has('res')) u.searchParams.set('res', '0.6');
@@ -118,12 +114,17 @@ export async function exportVideoToMp4({
     let lastPhase = '';
     while (Date.now() < deadline) {
       if (win.OP?.bootError) throw new Error(win.OP.bootError);
+      if (winErrors.length > 0) throw new Error(`Video engine error: ${winErrors.join('; ')}`);
       if (win.OP?.ready) { mode = 'op'; break; }
       if (win.__ready === true && typeof win.seek === 'function') { mode = 'seek'; break; }
+      const elapsed = Date.now() - startWait;
+      if (elapsed > 10000 && typeof win.OP === 'undefined' && typeof win.__ready === 'undefined') {
+        throw new Error('Video engine did not initialize (missing window.OP / window.seek)');
+      }
       const phase = win.OP?.bootPhase || (win.__ready === false ? 'loading' : 'booting');
       if (phase !== lastPhase) {
         lastPhase = phase;
-        const pct = Math.min(8, 2 + Math.floor((Date.now() - startWait) / 4000));
+        const pct = Math.min(8, 2 + Math.floor(elapsed / 4000));
         onProgress({ phase: 'loading', pct, text: `Initializing video engine (${phase})...` });
       }
       await new Promise((r) => setTimeout(r, 80));
@@ -143,7 +144,14 @@ export async function exportVideoToMp4({
     if (!canvas) throw new Error('Canvas element not found');
 
     const totalFrames = Math.max(1, Math.ceil(duration * fps));
-    const pageUrl = new URL(videoUrl, location.origin).href;
+    const normU = new URL(videoUrl, location.origin);
+    const normLast = normU.pathname.split('/').pop() || '';
+    if (!normU.pathname.endsWith('/') && !normLast.includes('.')) {
+      normU.pathname += '/';
+    }
+    const pageUrl = (win && win.location && win.location.href && win.location.href !== 'about:blank')
+      ? win.location.href
+      : normU.href;
 
     let audioPath = null;
     if (mode === 'op') {
@@ -245,6 +253,5 @@ export async function exportVideoToMp4({
     return fin;
   } finally {
     if (iframe) iframe.remove();
-    delete window.__EXPORT_CACHE__;
   }
 }

@@ -232,6 +232,7 @@ app.get('/api/outputs', (_req, res) => {
   if (!fs.existsSync(outDir)) return res.json([]);
   const entries = fs.readdirSync(outDir, { withFileTypes: true });
   const files = [];
+  const coveredMp4s = new Set();
   for (const d of entries) {
     if (d.isFile() && d.name.endsWith('.html')) {
       const full = path.join(outDir, d.name);
@@ -241,6 +242,7 @@ app.get('/api/outputs', (_req, res) => {
       const slug = d.name.replace(/\.html?$/i, '');
       const mp4Name = `${slug}.mp4`;
       const hasMp4 = fs.existsSync(path.join(outDir, mp4Name));
+      if (hasMp4) coveredMp4s.add(mp4Name);
       const voMatch = html.match(/\/output\/([a-z0-9._-]+\.wav)/i);
       const audioRel = voMatch && fs.existsSync(path.join(outDir, voMatch[1])) ? voMatch[1] : null;
       files.push({
@@ -272,6 +274,7 @@ app.get('/api/outputs', (_req, res) => {
       }
       const mp4Name = `${d.name}.mp4`;
       const hasMp4 = fs.existsSync(path.join(outDir, mp4Name));
+      if (hasMp4) coveredMp4s.add(mp4Name);
       const mixRel = `${d.name}/data/mix.wav`;
       const hasMix = fs.existsSync(path.join(outDir, mixRel));
       const bundleName = 'blender-markandeya-project.tar.gz';
@@ -287,6 +290,22 @@ app.get('/api/outputs', (_req, res) => {
         downloadUrl: hasMp4 ? `/api/outputs/download?file=${encodeURIComponent(mp4Name)}` : null,
         audioDownloadUrl: hasMix ? `/api/outputs/download?file=${encodeURIComponent(mixRel)}` : null,
         projectBundleUrl: hasBundle ? `/api/outputs/download?file=${encodeURIComponent(bundleName)}` : null,
+      });
+    }
+  }
+  for (const d of entries) {
+    if (d.isFile() && d.name.endsWith('.mp4') && !coveredMp4s.has(d.name)) {
+      const slug = d.name.replace(/\.mp4$/i, '');
+      files.push({
+        file: d.name,
+        slug,
+        title: slug,
+        meta: 'Rendered MP4 video',
+        url: `/output/${encodeURIComponent(d.name)}`,
+        mp4Name: d.name,
+        hasMp4: true,
+        downloadUrl: `/api/outputs/download?file=${encodeURIComponent(d.name)}`,
+        audioDownloadUrl: null,
       });
     }
   }
@@ -318,6 +337,7 @@ app.post('/api/export/start', express.json({ limit: '1mb' }), (req, res) => {
   const outDir = path.join(ROOT, 'output');
   fs.mkdirSync(outDir, { recursive: true });
   const outPath = path.join(outDir, fileName);
+  const tmpOutPath = path.join(tmpDir, fileName);
   const id = crypto.randomUUID();
   exportJobs.set(id, {
     id,
@@ -326,6 +346,7 @@ app.post('/api/export/start', express.json({ limit: '1mb' }), (req, res) => {
     audioFile,
     clientAudioFile: null,
     tmpDir,
+    tmpOutPath,
     outPath,
     ff: null,
     donePromise: null,
@@ -377,7 +398,7 @@ app.post('/api/export/:id/begin', (req, res) => {
   if (inputs.length > 0) {
     args.push('-c:a', 'aac', '-b:a', '192k', '-shortest');
   }
-  args.push('-movflags', '+faststart', job.outPath);
+  args.push('-movflags', '+faststart', job.tmpOutPath || job.outPath);
 
   const ff = spawn(ffmpegPath, args, { stdio: ['pipe', 'ignore', 'pipe'] });
   job.ff = ff;
@@ -442,6 +463,9 @@ app.post('/api/export/:id/finish', async (req, res) => {
       job.ff.stdin.end();
     }
     await job.donePromise;
+    if (job.tmpOutPath && fs.existsSync(job.tmpOutPath)) {
+      fs.copyFileSync(job.tmpOutPath, job.outPath);
+    }
     res.json({
       ok: true,
       fileName: job.fileName,
@@ -457,9 +481,22 @@ app.post('/api/export/:id/finish', async (req, res) => {
   }
 });
 
+const OUTPUT_DIR = path.join(ROOT, 'output');
+fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 app.use('/assets/fonts', express.static(path.join(SKILLS_DIR, 'ai-video-editor', 'assets', 'fonts'), { dotfiles: 'allow' }));
 app.use('/vendor/three', express.static(path.join(SKILLS_DIR, 'faceless-shorts', 'styles', 'deep-dive', 'example', 'vendor'), { dotfiles: 'allow' }));
-app.use('/output', express.static(path.join(ROOT, 'output')));
+app.use('/output', (req, res, next) => {
+  if (req.method === 'GET' && !req.path.endsWith('/')) {
+    const cleanRel = decodeURIComponent(req.path).replace(/^\/+/, '');
+    const candidate = path.resolve(OUTPUT_DIR, cleanRel);
+    if (candidate.startsWith(OUTPUT_DIR + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
+      const qIdx = req.originalUrl.indexOf('?');
+      const qs = qIdx >= 0 ? req.originalUrl.slice(qIdx) : '';
+      return res.redirect(301, `/output/${cleanRel}/${qs}`);
+    }
+  }
+  return express.static(OUTPUT_DIR, { dotfiles: 'allow' })(req, res, next);
+});
 app.use(express.static(path.join(ROOT, 'public')));
 
 app.listen(PORT, HOST, () => {
